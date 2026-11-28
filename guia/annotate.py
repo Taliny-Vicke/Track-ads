@@ -7,7 +7,7 @@ os.makedirs(O, exist_ok=True)
 meta=json.load(open(S+'meta.json'))
 F=ImageFont.truetype(os.path.join(os.environ.get('FONTS_DIR','/usr/share/fonts/truetype/google-fonts/ofl/'),'firasans/FiraSans-ExtraBold.ttf'),30)
 MK=(255,77,0)
-MAN={'kpis_simple':(230,0,1440,430),'chart':(230,0,1440,560),'where':(230,0,1440,430),'camps':(230,0,1440,560),'sales':(230,0,1440,520),'prods':(230,0,1440,330),
+MAN={'style_vibrante':(0,0,1440,520),'style_suave':(0,0,1440,520),'style_branco':(0,0,1440,520),'home_user':(0,0,1440,560),'kpis_simple':(230,0,1440,430),'chart':(230,0,1440,560),'where':(230,0,1440,430),'camps':(230,0,1440,560),'sales':(230,0,1440,520),'prods':(230,0,1440,330),
  'rules':(230,0,1440,560),'links':(230,0,1440,800),'integ':(230,0,1440,620),'addplat':(230,0,1440,430),'ajustes':(230,0,1440,800),'home_adv':(0,0,1440,800),'home_simple':(0,0,1440,800),'dark_vinho':(0,0,1440,800)}
 SKIP={'term_pop':[]}
 for n,m in meta.items():
@@ -18,8 +18,8 @@ for n,m in meta.items():
         if w<=0 or h<=0:continue
         dr.rounded_rectangle([x-5,y-5,x+w+5,y+h+5],radius=10,outline=MK,width=int(3*d))
         r=int(17*d)
-        if x-2*r-10>0 and h<80*d: cx=x-r-10;cy=y+h/2
-        else: cx=max(r+2,x-6);cy=max(r+2,y-6)
+        if w>260*d and x-2*r-10>0 and h<80*d: cx=x-r-10;cy=y+h/2
+        else: cx=min(im.width-r-2,x+w+4);cy=max(r+2,y-4)
         dr.ellipse([cx-r,cy-r,cx+r,cy+r],fill=MK,outline=(255,255,255),width=int(2*d))
         t=str(i+1);tw=dr.textlength(t,font=F);dr.text((cx-tw/2,cy-21),t,fill='white',font=F)
     c=m.get('crop')
