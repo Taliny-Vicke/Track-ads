@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rastro — painel de vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: ferramenta de trabalho de gestor de tráfego, exata e calma; números primeiro, depois a decisão.
+IDEA: ficha técnica de engenharia — faixa colorida com o resultado, painéis densos alinhados na mesma linha de base.
+PICTURE: gráfico diário de faturamento x gasto com linha de lucro, grande, logo abaixo dos indicadores.
+COLOUR and TYPE: cor de destaque escolhida pelo usuário (cobalto por padrão), branco, preto, zonas claras; verde lucro, vermelho prejuízo. Space Grotesk + Inter.
+LAYOUT: barra lateral, faixa de título com filtros, grade de indicadores, gráfico, painéis de apoio; ajuda flutuante.
+*/
+:root{color-scheme:light dark;--fs:1;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#000000,#eef1fb);--mute:light-dark(#4a5170,#9aa3c4);
+--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#d5dbef,#24304f);--cob:light-dark(#1240e0,#5b7bff);--strip:#1240e0;--cobink:light-dark(#ffffff,#0a0d18);
+--pos:light-dark(#0a7d43,#3ccf7f);--neg:light-dark(#c8202f,#ff6470);--warn:light-dark(#9a6200,#f2b54a);--spend:light-dark(#7884ad,#56628c);--posInk:light-dark(#05612f,#3ccf7f);--warnInk:light-dark(#7a4d00,#f2b54a);--negInk:light-dark(#a51a27,#ff6470)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.hc{--mute:var(--ink);--line:light-dark(#5a6284,#8b95b8);--spend:light-dark(#5d6890,#7d89b3)}
+:root.hc :focus-visible{outline-width:4px}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(15px * var(--fs))}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0}
+h1{font-size:clamp(1.55rem,3.2vw,2.5rem);line-height:1.08;text-wrap:balance}
+h2{font-size:1.2rem;line-height:1.2}
+h3{font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.strip :focus-visible,.hero :focus-visible,.rail :focus-visible,nav.side a[aria-current=page]:focus-visible{outline-color:#fff;box-shadow:0 0 0 5px var(--ink)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--zone);border-right:1px solid var(--line);padding:18px 12px 84px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 12px;font:700 1.35rem "Space Grotesk",sans-serif}
+.brand svg{flex:none}
+.dashsel{padding:0 4px 12px}
+.dashsel label{display:block;font-size:.8rem;color:var(--mute);margin:0 6px 3px}
+.dashsel select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:.9rem}
+nav.side a{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+nav.side a:hover{background:color-mix(in srgb,var(--cob) 12%,transparent)}
+nav.side a[aria-current=page]{background:var(--cob);color:var(--cobink)}
+nav.side .foot{margin-top:auto;font-size:.85rem;color:var(--mute);padding:10px}
+.strip{background:var(--strip);color:#fff;padding:20px max(3vw,16px) 16px}
+.strip .sub{opacity:.9;margin-top:6px;font-size:.93rem}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.filters select,.filters input,.strip button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;min-height:40px;padding:0 10px;font-size:.92rem}
+.filters input{color-scheme:dark}
+.filters select option{color:#000;background:#fff}
+.strip button{font-weight:600;cursor:pointer}
+.strip button:hover{background:rgba(255,255,255,.26)}
+.strip .light{background:#fff;color:var(--strip);border-color:#fff}
+.strip .light:hover{background:#e8edff}
+.push{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#customRange{display:none;gap:6px;align-items:center}
+#customRange.on{display:flex}
+main{padding:0 0 90px}
+.view{display:none}.view.on{display:block}
+.band{padding:18px max(3vw,16px)}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.banner .meter{flex:1 1 160px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--bg);padding:13px 15px}
+.kpi .l{font-size:.87rem;color:var(--mute)}
+.kpi .big{font-size:clamp(1.3rem,2.2vw,1.7rem);margin-top:2px;white-space:nowrap}
+.kpi .d{font-size:.85rem;margin-top:2px}
+.up{color:var(--pos)}.down{color:var(--neg)}.flat{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.panel.z{background:var(--zone)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ph small{color:var(--mute);font-size:.85rem}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.85rem;padding:8px 10px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.rows .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.rows .r:last-child{border-bottom:0}
+.rows .bar{grid-column:1/-1;height:6px;background:var(--zone);border-radius:3px;overflow:hidden}
+.panel.z .rows .bar{background:var(--bg)}
+.rows .bar b{display:block;height:100%;background:var(--cob)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hours{display:flex;align-items:flex-end;gap:2px;height:140px}
+.hours div{flex:1;background:var(--cob);border-radius:2px 2px 0 0;min-height:2px}
+.hx{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute);margin-top:4px}
+.meter{height:12px;background:var(--zone);border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.panel.z .meter,.banner .meter{background:var(--bg)}
+.meter b{display:block;height:100%;background:var(--pos)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tools input[type=search],.field input,.field select,textarea,.inl{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:42px;padding:0 12px;font-size:1rem}
+textarea{padding:10px 12px;width:100%;min-height:110px;font-size:.93rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--bg);min-height:40px;padding:0 14px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--cob);color:var(--cobink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--cob);background:var(--cob);color:var(--cobink);border-radius:8px;min-height:42px;padding:0 16px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--cob)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:.87rem}
+.btn.danger{background:transparent;color:var(--neg);border-color:var(--neg)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--zone);font-weight:600;font-size:.87rem}
+th[data-k]{cursor:pointer;user-select:none}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+th[data-dir=asc]::after{content:" ▲";font-size:.7em}th[data-dir=desc]::after{content:" ▼";font-size:.7em}
+tr.tot td{font-weight:600;background:var(--zone)}
+td.name{max-width:330px;overflow:hidden;text-overflow:ellipsis}
+.bud{display:inline-flex;align-items:center;gap:4px}
+.bud button{width:34px;height:34px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;line-height:1}
+.bud button:hover{border-color:var(--cob);color:var(--cob)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600}
+.pill.aprovada{background:color-mix(in srgb,var(--pos) 12%,transparent);color:var(--posInk)}
+.pill.pendente{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warnInk)}
+.pill.reembolsada,.pill.recusada{background:color-mix(in srgb,var(--neg) 12%,transparent);color:var(--negInk)}
+.sw{position:relative;width:40px;height:24px;border-radius:12px;border:0;background:var(--spend);cursor:pointer;vertical-align:middle;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--pos)}.sw[aria-checked=true]::after{left:19px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.field label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+.field input,.field select{width:100%}
+.out{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.out code,.out .urlin{flex:1 1 240px;background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.87rem;overflow-wrap:anywhere}
+.out .urlin{padding:0 12px;min-height:42px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.flow div{background:var(--zone);border-radius:8px;padding:12px;font-size:.93rem}
+.flow b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:1rem;margin-bottom:2px}
+.integ{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pos);margin-right:6px}
+.log{font-size:.87rem;max-height:260px;overflow:auto}
+.log div{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.note{font-size:.87rem;color:var(--mute)}
+details{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+.rule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}
+.rule select,.rule input{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:38px;padding:0 8px;font-size:.93rem}
+.rule input{width:96px}
+.rule .txt{color:var(--mute);font-size:.9rem}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.topics a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none}
+.topics a:hover{border-color:var(--cob)}
+.topics a.done{background:color-mix(in srgb,var(--pos) 8%,var(--bg));border-color:color-mix(in srgb,var(--pos) 40%,var(--line))}
+.topics b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:1.05rem;margin-bottom:2px}
+.topics .ck{float:right;color:var(--pos);font-weight:700}
+.fab{position:fixed;left:16px;bottom:16px;z-index:8;display:flex;align-items:center;gap:8px;background:var(--cob);color:var(--cobink);border:0;border-radius:999px;min-height:48px;padding:0 18px 0 8px;font-weight:600;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.fab span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.22);font:700 1.1rem "Space Grotesk"}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 40px rgba(0,0,0,.2);z-index:10;display:none;flex-direction:column}
+#drawer.on{display:flex}
+#drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+#drawer .body{padding:16px 18px;overflow-y:auto;flex:1}
+#drawer .body h3{margin:18px 0 8px}
+#drawer .body p,#drawer .body li{font-size:.95rem}
+#drawer ol{padding-left:20px;margin:6px 0}
+.x{border:0;background:transparent;font-size:1.6rem;line-height:1;cursor:pointer;width:44px;height:44px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:42px;padding:0 12px;cursor:pointer}
+.opts button[aria-pressed=true]{border:2px solid var(--cob);font-weight:600}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:12}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;font-size:.93rem;box-shadow:0 6px 24px rgba(0,0,0,.25);animation:tin .25s ease-out;max-width:360px}
+.overlay{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,var(--bg) 55%,rgba(0,0,0,.45));backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.on{display:flex}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.3);width:min(1000px,100%);height:min(720px,calc(100vh - 32px));display:grid;grid-template-columns:250px minmax(0,1fr);overflow:hidden}
+.sheet.one{grid-template-columns:minmax(0,1fr);height:auto;max-height:calc(100vh - 32px);width:min(760px,100%);overflow:auto}
+.rail{background:var(--strip);color:#fff;padding:22px 16px;overflow:auto}
+.rail h2{font-size:1.15rem}
+.rail ol{list-style:none;padding:0;margin:16px 0 0}
+.rail li button{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:8px 8px;border-radius:8px;opacity:.75;cursor:pointer;font-size:.93rem}
+.rail li button:focus-visible{outline:2px solid #fff}
+.rail li.cur button{background:rgba(255,255,255,.18);opacity:1;font-weight:600}
+.rail li.ok button,.rail li.later button{opacity:1}
+.rail .n{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:.8rem;flex:none}
+.rail li.ok .n{background:#fff;color:var(--strip);border-color:#fff}
+.rail li.later .n{border-style:dashed}
+.rail .rbar{height:6px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:12px;overflow:hidden}.rail .rbar b{display:block;height:100%;background:#fff}
+.pane{display:flex;flex-direction:column;min-height:0}
+.pbody{padding:24px 28px;overflow:auto;flex:1}
+.pbody h2{font-size:1.55rem;margin-bottom:4px}
+.pbody .lead{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.pfoot{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:14px 28px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pfoot .r{display:flex;gap:10px;flex-wrap:wrap}
+.err{color:var(--neg);font-size:.87rem;margin-top:4px;min-height:1.2em}
+.okmsg{color:var(--pos);font-weight:600}
+.field input.bad{border-color:var(--neg);border-width:2px}
+.field input.good{border-color:var(--pos)}
+.wiz .field{margin-bottom:6px}
+.wiz .field input{font-size:1.05rem;min-height:48px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 4px}
+.card{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--bg);text-align:left;font:inherit;color:inherit}
+.card:hover{border-color:color-mix(in srgb,var(--cob) 50%,var(--line))}
+.card[aria-pressed=true]{border-color:var(--cob);background:color-mix(in srgb,var(--cob) 9%,var(--bg))}
+.card b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:1.08rem;margin-bottom:2px}
+.card span{color:var(--mute);font-size:.9rem}
+.card.big{padding:20px}
+.card .tag{display:inline-block;background:var(--cob);color:var(--cobink);border-radius:999px;padding:1px 8px;font-size:.75rem;margin-left:6px;vertical-align:2px}
+.calc{background:var(--zone);border-radius:12px;padding:14px 16px;margin-top:14px}
+.calc .big{font-size:1.7rem}
+.mock{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:14px;margin:12px 0}
+.mock .cap{font-size:.8rem;color:var(--mute);margin-bottom:8px}
+.mock .lbl{font-weight:600;font-size:.92rem;margin-bottom:6px}
+.mock .inp{border:2px solid var(--cob);border-radius:6px;padding:8px 10px;font-family:ui-monospace,monospace;font-size:.8rem;word-break:break-all;background:var(--zone)}
+.steps{margin:8px 0 12px;padding-left:22px}.steps li{margin:6px 0}
+.checks{display:grid;gap:4px;margin:8px 0}
+.checks label,.chkline{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.checks input,.chkline input{width:22px;height:22px;accent-color:var(--cob)}
+.testbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:14px;border-radius:12px;border:1px dashed var(--line)}
+.testbox.ok{border-style:solid;border-color:var(--pos);background:color-mix(in srgb,var(--pos) 8%,var(--bg))}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--cob);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.donecheck{width:96px;height:96px;margin:4px 0 10px}
+.donecheck path{stroke-dasharray:80;stroke-dashoffset:80;animation:draw .7s .15s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sumlist{display:grid;gap:8px;margin:12px 0}
+.sumlist div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:10px;flex-wrap:wrap}
+.swrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.swbtn{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);outline:2px solid transparent;cursor:pointer;padding:0}
+.swbtn[aria-pressed=true]{outline:3px solid var(--ink)}
+.side .swrow{padding:4px 2px}.side .swbtn{width:32px;height:32px}
+.strip .seg{border-color:rgba(255,255,255,.45)}
+.strip .seg button{background:transparent;color:#fff;min-height:38px}
+.strip .seg button[aria-pressed=true]{background:#fff;color:var(--strip)}
+body.simple .adv{display:none!important}
+body.simple .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){body.simple .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body:not(.simple) .simp{display:none!important}
+.sem{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.sem i{width:11px;height:11px;border-radius:50%;flex:none}
+.sem.pos i{background:var(--pos)}.sem.warn i{background:var(--warn)}.sem.neg i{background:var(--neg)}.sem.mute i{background:var(--spend)}
+.sem.pos{color:var(--pos)}.sem.warn{color:var(--warn)}.sem.neg{color:var(--neg)}.sem.mute{color:var(--mute)}
+.todo{display:grid;gap:10px}
+.todo .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.todo .it p{margin:2px 0 0;color:var(--mute);font-size:.93rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--strip);color:#fff;border-radius:14px;padding:20px 22px}
+.hero h2{font-size:1.4rem}.hero p{margin:4px 0 0;opacity:.9}
+.hero .rbar{height:8px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:12px;overflow:hidden}.hero .rbar b{display:block;height:100%;background:#fff}
+.hero .btn{background:#fff;color:var(--strip);border-color:#fff;min-height:48px;font-size:1.02rem}
+.kpi .ex{font-size:.85rem;color:var(--mute);margin-top:4px}
+.term{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font-size:.72rem;font-weight:700;cursor:help;background:transparent;color:var(--mute);margin-left:5px;vertical-align:1px;padding:0;line-height:1}
+#pop{position:fixed;z-index:30;max-width:300px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:8px;font-size:.9rem;display:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#pop b{display:block;margin-bottom:2px}
+@media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:calc(100vh - 20px)}.rail{padding:12px 16px}.rail ol{display:none}.pbody{padding:18px}.pfoot{padding:12px 18px}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.donecheck path{animation:none;stroke-dashoffset:0}.spin{animation-duration:2s}}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.sw::after{transition:none}}
+@media(max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}
+nav.side{position:static;height:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line);align-items:center}
+nav.side a{flex:none}.brand{padding:4px 10px}.dashsel{padding:0 6px;flex:none}.dashsel label{display:none}nav.side .foot{display:none}.push{margin-left:0}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{min-height:240px}.fab b{display:none}.fab{padding:0 8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Seções">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="var(--cob)"/><path d="M6 18l5-6 4 3 5-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Rastro</div>
+  <div class="dashsel"><label for="dashSel">Painel</label><select id="dashSel"></select></div>
+  <a href="#resumo" data-v="resumo">Início</a>
+  <a href="#campanhas" data-v="campanhas">Campanhas</a>
+  <a href="#vendas" data-v="vendas">Vendas</a>
+  <a href="#produtos" data-v="produtos" class="adv">Produtos</a>
+  <a href="#regras" data-v="regras" class="adv">Regras automáticas</a>
+  <a href="#links" data-v="links" class="adv">Links UTM</a>
+  <a href="#integracoes" data-v="integracoes" class="adv">Integrações</a>
+  <a href="#ajustes" data-v="ajustes">Custos e impostos</a>
+  <a href="#ajuda" data-v="ajuda">Ajuda</a>
+  <a href="#resumo" data-open-wiz style="color:var(--cob);font-weight:600">Configuração guiada</a>
+  <div class="foot"><div style="margin-bottom:6px;color:var(--ink);font-weight:600">Cor da plataforma</div><div class="swrow" id="sideSw"></div><p style="margin:10px 0 0">Dados de exemplo gerados no seu navegador.</p></div>
+</nav>
+<div>
+<header class="strip">
+  <h1 id="headline">Carregando…</h1>
+  <div class="sub" id="subline"></div>
+  <div class="filters">
+    <select id="fPeriod" aria-label="Período"><option value="hoje">Hoje</option><option value="ontem">Ontem</option><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option><option value="custom">Personalizado</option></select>
+    <span id="customRange"><input type="date" id="fFrom" aria-label="Data inicial"><span>até</span><input type="date" id="fTo" aria-label="Data final"></span>
+    <select id="fPlat" aria-label="Plataforma" class="adv"></select>
+    <select id="fProd" aria-label="Produto"></select>
+    <select id="fAcct" aria-label="Conta de anúncio" class="adv"></select>
+    <select id="fPay" aria-label="Forma de pagamento" class="adv"><option value="all">Todos os pagamentos</option><option>Pix</option><option>Cartão</option><option>Boleto</option></select>
+    <div class="push">
+      <div class="seg" role="group" aria-label="Modo de visualização"><button type="button" data-mode="simples">Simples</button><button type="button" data-mode="avancado">Avançado</button></div>
+      <button id="wizBtn" type="button" class="light">Configuração guiada</button>
+      <button id="simBtn" type="button" title="Cria uma venda de mentira para você ver o painel funcionar">Simular venda de teste</button>
+      <button id="lookBtn" type="button" aria-label="Aparência: tamanho da letra, tema e cores">Aa Aparência</button>
+      <a class="btn" href="guia-rastro.pdf" target="_blank" rel="noopener" style="min-height:40px;background:transparent;border-color:rgba(255,255,255,.55);color:#fff">Guia em PDF</a>
+    </div>
+  </div>
+</header>
+<main>
+<!-- RESUMO -->
+<section class="view" id="v-resumo">
+  <div class="band adv" id="onbBand" style="padding-bottom:0"></div>
+  <div class="band simp" id="simpleTop" style="padding-bottom:0"></div>
+  <div class="band"><div class="kpis" id="kpis"></div></div>
+  <div class="band" style="padding-top:0"><div class="grid2">
+    <div class="panel" id="mainPanel">
+      <div class="ph"><h2 id="chartTitle">Faturamento, gasto e lucro por dia</h2>
+        <div class="legend"><span><i style="background:var(--cob)"></i>Faturamento líquido</span><span><i style="background:var(--spend)"></i>Gasto com anúncios</span><span><i style="background:var(--pos);border-radius:50%"></i>Lucro</span></div></div>
+      <div class="fig" id="mainFig"><svg id="mainSvg" role="img" aria-label="Gráfico diário de faturamento, gasto e lucro"></svg><div class="tip" id="tip"></div></div>
+    </div>
+    <div class="panel z" id="goalPanel">
+      <div class="ph"><h2>Meta de lucro</h2><small id="goalLbl"></small></div>
+      <div class="big" id="goalVal" style="font-size:1.9rem"></div>
+      <div class="meter"><b id="goalBar" style="width:0"></b></div>
+      <div class="note" id="goalNote"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" type="button" id="waCopy">Copiar resumo para WhatsApp</button><a class="btn sm ghost" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Abrir no WhatsApp</a></div>
+      <div class="adv"><h2 style="margin:22px 0 10px">Funil</h2>
+      <div class="rows" id="funnel"></div></div>
+    </div>
+  </div></div>
+  <div class="band adv" style="padding-top:0"><div class="grid3">
+    <div class="panel" id="hourPanel"><div class="ph"><h2>Vendas por hora</h2><small id="hourPeak"></small></div><div class="hours" id="hours" role="img"></div><div class="hx"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div></div>
+    <div class="panel" id="payPanel"><div class="ph"><h2>Formas de pagamento</h2><small>aprovação</small></div><div class="rows" id="pay"></div></div>
+    <div class="panel" id="placePanel"><div class="ph"><h2>Vendas por posicionamento</h2></div><div class="rows" id="place"></div></div>
+  </div></div>
+  <div class="band" style="padding-top:0"><div class="grid2">
+    <div class="panel" id="topPanel"><div class="ph"><h2>Campanhas que mais lucraram</h2><a href="#campanhas" class="note">Ver todas</a></div><div class="rows" id="topCamps"></div></div>
+    <div class="panel" id="costPanel"><div class="ph"><h2>Para onde foi o dinheiro</h2><small>do faturamento bruto</small></div><div class="rows" id="where"></div></div>
+  </div></div>
+</section>
+
+<!-- CAMPANHAS -->
+<section class="view" id="v-campanhas"><div class="band">
+  <div class="tools">
+    <div class="seg adv" role="group" aria-label="Nível"><button type="button" data-lvl="c" aria-pressed="true">Campanhas</button><button type="button" data-lvl="s" aria-pressed="false">Conjuntos</button><button type="button" data-lvl="a" aria-pressed="false">Anúncios</button></div>
+    <input type="search" id="cSearch" placeholder="Buscar pelo nome" aria-label="Buscar campanha">
+    <button class="btn ghost sm adv" type="button" id="cCopy">Copiar tabela</button>
+  </div>
+  <p class="note simp" style="margin:0 0 10px">A coluna <b>Situação</b> diz, em palavras simples, se cada campanha está dando lucro e o que fazer. Para ver todas as colunas, troque para o modo Avançado no topo.</p>
+  <p class="note adv" style="margin:0 0 10px">Clique no cabeçalho para ordenar. Use − e + para mudar o orçamento em 20%. O lucro por campanha não inclui custos de operação.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Tabela de campanhas"><table id="cTable"></table></div>
+</div></section>
+
+<!-- VENDAS -->
+<section class="view" id="v-vendas"><div class="band">
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Status" id="sSeg"></div>
+    <input type="search" id="sSearch" placeholder="Buscar produto, campanha ou anúncio" aria-label="Buscar venda">
+    <button class="btn ghost sm adv" type="button" id="sCopy">Copiar tabela</button>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Tabela de vendas"><table id="sTable"></table></div>
+  <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="moreBtn" type="button">Mostrar mais</button><span class="note" id="sCount"></span></div>
+  <details>
+    <summary>Importar suas vendas (CSV)</summary>
+    <p class="note">Cole linhas com as colunas: data (AAAA-MM-DD HH:MM), produto, plataforma, método, status, valor, utm_campaign. Separador vírgula ou ponto e vírgula. Vendas sem campanha conhecida entram como “Sem rastreio”.</p>
+    <textarea id="csvIn" placeholder="2026-11-27 14:32;Ebook Receitas Fit;Kiwify;Pix;aprovada;37,00;[CBO] Receitas Fit | Frio | Advantage+|120210"></textarea>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csvBtn" type="button">Importar vendas</button><span class="note" id="csvMsg" role="status"></span></div>
+  </details>
+</div></section>
+
+<!-- PRODUTOS -->
+<section class="view" id="v-produtos"><div class="band">
+  <div class="scroll" tabindex="0" role="region" aria-label="Tabela de produtos"><table id="pTable"></table></div>
+  <p class="note">O lucro do produto desconta a taxa da plataforma, o gasto das campanhas do produto, o imposto e o custo do produto. Edite o custo em <a href="#ajustes">Custos e impostos</a>.</p>
+</div></section>
+
+<!-- REGRAS -->
+<section class="view" id="v-regras"><div class="band">
+  <div class="panel z" style="margin-bottom:16px"><h2 style="margin-bottom:6px">Deixe o painel vigiar as campanhas por você</h2>
+    <p style="margin:0">Cada regra verifica todas as campanhas a cada minuto, enquanto esta página estiver aberta, e a cada venda nova. Uma regra age no máximo uma vez por dia em cada campanha.</p></div>
+  <div class="panel">
+    <div class="ph"><h2>Suas regras</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" id="ruleRun">Verificar agora</button><button class="btn sm" type="button" id="ruleAdd">Nova regra</button></div></div>
+    <div id="rules"></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="ph"><h2>O que as regras fizeram</h2></div><div class="log" id="ruleLog" tabindex="0" role="region" aria-label="Histórico das regras"></div></div>
+</div></section>
+
+<!-- LINKS -->
+<section class="view" id="v-links"><div class="band">
+  <div class="panel z" style="margin-bottom:16px">
+    <h2 style="margin-bottom:12px">Como a venda chega até a campanha</h2>
+    <div class="flow">
+      <div><b>Anúncio</b>O Meta preenche os parâmetros dinâmicos no clique.</div>
+      <div><b>Página</b>O script guarda as UTMs e repassa para o checkout.</div>
+      <div><b>Checkout</b>A plataforma registra a venda com as UTMs.</div>
+      <div><b>Webhook</b>A plataforma avisa o painel a cada venda.</div>
+      <div><b>Painel</b>A venda é somada à campanha, ao conjunto e ao anúncio.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><h2>Gerador de parâmetros UTM</h2>
+      <div class="seg" role="group" aria-label="Origem"><button type="button" data-src="meta" aria-pressed="true">Meta Ads</button><button type="button" data-src="google" aria-pressed="false">Google Ads</button><button type="button" data-src="tiktok" aria-pressed="false">TikTok Ads</button></div></div>
+    <div class="form">
+      <div class="field" style="grid-column:1/-1"><label for="uBase">Link da página de vendas</label><input id="uBase" value="https://seusite.com.br/receitas-fit"></div>
+      <div class="field"><label for="u_source">utm_source</label><input id="u_source"></div>
+      <div class="field"><label for="u_campaign">utm_campaign</label><input id="u_campaign"></div>
+      <div class="field"><label for="u_medium">utm_medium</label><input id="u_medium"></div>
+      <div class="field"><label for="u_content">utm_content</label><input id="u_content"></div>
+      <div class="field"><label for="u_term">utm_term</label><input id="u_term"></div>
+    </div>
+    <h3 style="margin:18px 0 6px">Parâmetros para colar em “Parâmetros de URL” do anúncio</h3>
+    <div class="out"><code id="uParams"></code><button class="btn" type="button" data-copy="uParams" data-done="utm">Copiar</button></div>
+    <h3 style="margin:18px 0 6px">Link completo</h3>
+    <div class="out"><code id="uFull"></code><button class="btn" type="button" data-copy="uFull">Copiar</button></div>
+    <h3 style="margin:18px 0 6px">Script para a página (repassa as UTMs aos links de checkout)</h3>
+    <div class="out"><code id="uScript"></code><button class="btn" type="button" data-copy="uScript" data-done="script">Copiar</button></div>
+  </div>
+</div></section>
+
+<!-- INTEGRAÇÕES -->
+<section class="view" id="v-integracoes"><div class="band">
+  <div class="integ" id="integ"></div>
+  <div class="panel z" style="margin-top:16px" id="addPlat">
+    <div class="ph"><h2>Adicionar outra plataforma</h2><small>Braip, Monetizze, Perfect Pay, Ticto, Cakto, checkout próprio…</small></div>
+    <form class="form" id="platForm" novalidate>
+      <div class="field"><label for="pName">Nome da plataforma</label><input id="pName" maxlength="40" placeholder="Ex.: Braip"></div>
+      <div class="field" style="grid-column:span 2"><label for="pUrl">URL do webhook</label><input id="pUrl" type="url" placeholder="https://… (deixe em branco para gerar uma)"></div>
+      <div class="field"><label for="pFee">Taxa da plataforma (%)</label><input id="pFee" type="number" min="0" max="100" step="0.01" value="9.9" inputmode="decimal"></div>
+      <div class="field"><label for="pFix">Taxa fixa por venda (R$)</label><input id="pFix" type="number" min="0" step="0.01" value="1" inputmode="decimal"></div>
+      <div class="field"><label for="pPrice">Preço do produto de teste (R$)</label><input id="pPrice" type="number" min="1" step="0.01" value="47" inputmode="decimal"></div>
+      <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit">Adicionar plataforma</button><span class="note" id="pMsg" role="status"></span></div>
+    </form>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="ph"><h2>Eventos recebidos</h2><small>mais recentes primeiro</small></div><div class="log" id="log" tabindex="0" role="region" aria-label="Eventos recebidos"></div></div>
+</div></section>
+
+<!-- AJUSTES -->
+<section class="view" id="v-ajustes"><div class="band">
+  <div class="grid2">
+  <div>
+  <div class="panel">
+    <h2 style="margin-bottom:12px">Impostos e meta</h2>
+    <div class="form">
+      <div class="field"><label for="sTax">Imposto sobre o faturamento (%)</label><input id="sTax" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label for="sGoal">Meta de lucro por dia (R$)</label><input id="sGoal" type="number" min="0" step="10" inputmode="decimal"></div>
+    </div>
+    <p class="note">Lucro = faturamento líquido − anúncios − impostos − custo dos produtos − custos de operação.</p>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-bottom:6px">Custo de cada produto</h2>
+    <p class="note" style="margin-top:0">Quanto você gasta a cada venda aprovada do produto: entrega, brinde, coprodução, ferramenta. Deixe 0 se não houver.</p>
+    <div class="rows" id="prodCosts"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-bottom:6px">Custos de operação (fixos por mês)</h2>
+    <p class="note" style="margin-top:0">Ferramentas, equipe, editor de vídeo. O valor é dividido por 30 e descontado a cada dia do período.</p>
+    <div class="rows" id="opCosts"></div>
+    <form class="tools" id="opForm" style="margin-top:10px" novalidate><input class="inl" id="opName" placeholder="Ex.: Editor de vídeo" maxlength="40" aria-label="Nome do custo"><input class="inl" id="opVal" type="number" min="0" step="0.01" placeholder="R$ por mês" aria-label="Valor por mês" style="width:140px"><button class="btn sm" type="submit">Adicionar custo</button></form>
+  </div>
+  </div>
+  <div>
+  <div class="panel">
+    <h2 style="margin-bottom:6px">Painéis salvos</h2>
+    <p class="note" style="margin-top:0">Um painel guarda a plataforma, o produto e a conta de anúncio escolhidos no topo. Bom para separar produtos ou clientes.</p>
+    <div class="rows" id="dashList"></div>
+    <form class="tools" id="dashForm" style="margin-top:10px" novalidate><input class="inl" id="dashName" placeholder="Ex.: Só Receitas Fit" maxlength="40" aria-label="Nome do painel"><button class="btn sm" type="submit">Salvar filtros atuais</button></form>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-bottom:10px">Taxas das plataformas</h2>
+    <div class="rows" id="fees"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-bottom:10px">Dados de exemplo</h2>
+    <p class="note" style="margin-top:0">Cria outro conjunto de vendas e campanhas para treinar. Suas configurações continuam salvas.</p>
+    <button class="btn ghost" id="resetBtn" type="button">Gerar novos dados de exemplo</button>
+  </div>
+  </div>
+  </div>
+</div></section>
+
+<!-- AJUDA -->
+<section class="view" id="v-ajuda"><div class="band">
+  <div class="panel z" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px">
+    <div style="flex:1 1 320px"><h2 style="font-size:1.6rem;margin-bottom:6px">Começando agora? Leia o guia</h2>
+      <p style="margin:0">Guia ilustrado com as telas de verdade, marcadas com números: o que é cada número, a configuração guiada etapa por etapa, regras, integrações e o que fazer quando algo parece errado. Tem sumário clicável e uma lista para marcar o que você já fez.</p></div>
+    <a class="btn" href="guia-rastro.pdf" target="_blank" rel="noopener">Abrir o guia em PDF</a>
+  </div>
+  <div class="ph"><h2>Primeiros passos</h2><small id="onbCount"></small></div>
+  <div class="topics" id="onbTopics"></div>
+  <h2 style="margin:24px 0 10px">Precisa de ajuda em uma tela?</h2>
+  <p style="margin:0">Clique no botão redondo <b>Ajuda</b> no canto inferior esquerdo. Ele explica a tela que você está vendo. Para aumentar a letra, trocar o tema ou a cor, use <b>Aa Aparência</b> no topo.</p>
+  <p class="note">Se o guia não abrir, ele também pode ser baixado pela conversa em que este painel foi criado.</p>
+</div></section>
+</main>
+</div>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Ajuda sobre esta tela"><span>?</span><b>Ajuda</b></button>
+<aside id="drawer" role="dialog" aria-labelledby="drawerTitle"><header><h2 id="drawerTitle"></h2><button class="x" type="button" id="drawerX" aria-label="Fechar">×</button></header><div class="body" id="drawerBody"></div></aside>
+<div id="toasts" aria-live="polite"></div>
+<div id="pop" role="tooltip"></div>
+<div class="overlay" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="sheet one"><div class="pbody" id="welcomeBody"></div></div></div>
+<div class="overlay" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wizTitle"><div class="sheet wiz"><aside class="rail" id="wizRail"></aside><div class="pane"><div class="pbody" id="wizBody" tabindex="-1"></div><div class="pfoot" id="wizFoot"></div></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const num=n=>Math.round(n||0).toLocaleString('pt-BR');
+const pct=n=>isFinite(n)?(n*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+const x2=n=>isFinite(n)&&n!==0?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dlab=k=>{const[y,m,d]=k.split('-');return d+'/'+m};
+const midnight=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const daysAgo=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round((midnight(new Date())-new Date(y,m-1,d))/864e5)};
+const uid=()=>Math.random().toString(36).slice(2,8);
+
+/* ---------- configurações salvas ---------- */
+const store={get(k,f){try{const v=localStorage.getItem('rastro_'+k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem('rastro_'+k,JSON.stringify(v))}catch(e){}}};
+const DEF={tax:6,goal:800,seed:7,paused:{},budgets:{},custom:[],urls:{},prodCost:{},opCosts:[{id:'o1',name:'Ferramentas (e-mail, página, hospedagem)',v:450}],rules:null,dashboards:[],dash:'',dupes:[],fired:{},ruleLog:[],done:{},onbHide:false,
+  ui:{font:1,theme:'auto',accent:'azul',contrast:false,sound:false},mode:'simples',seen:false,userProds:[],userCamps:[],
+  wiz:{step:0,d:{},st:{},complete:false,campId:'u_c1'}};
+const S=Object.assign({},DEF,store.get('cfg',{}));
+['paused','budgets','urls','prodCost','fired','done'].forEach(k=>{if(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]))S[k]={}});
+['custom','opCosts','dashboards','dupes','ruleLog','userProds','userCamps'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+S.ui=Object.assign({},DEF.ui,S.ui||{});
+if(!S.wiz||typeof S.wiz!=='object')S.wiz=JSON.parse(JSON.stringify(DEF.wiz));S.wiz=Object.assign(JSON.parse(JSON.stringify(DEF.wiz)),S.wiz);if(!S.wiz.d||typeof S.wiz.d!=='object')S.wiz.d={};if(!S.wiz.st||typeof S.wiz.st!=='object')S.wiz.st={};
+if(S.mode!=='avancado')S.mode='simples';
+if(!Array.isArray(S.rules))S.rules=[
+  {id:'r1',on:false,metric:'cpa',op:'>',val:45,period:'hoje',action:'pause',amt:20},
+  {id:'r2',on:false,metric:'roas',op:'>',val:2.5,period:'ontem',action:'up',amt:20}];
+const save=()=>store.set('cfg',S);
+
+/* ---------- aparência ---------- */
+const ACC={azul:['Azul cobalto','#1240e0','#5b7bff'],petroleo:['Verde-petróleo','#0b6b63','#35b8aa'],vinho:['Vinho','#8a1538','#e35d84'],laranja:['Laranja queimado','#a8400e','#ff8f4d'],grafite:['Grafite','#2b2f3a','#a6aec4']};
+const FONTS=[[.9,'Menor'],[1,'Normal'],[1.15,'Grande'],[1.3,'Maior']];
+function applyUI(){
+  const u=S.ui,r=document.documentElement,a=ACC[u.accent]||ACC.azul;
+  r.style.setProperty('--fs',u.font);r.style.setProperty('--cob','light-dark('+a[1]+','+a[2]+')');r.style.setProperty('--strip',a[1]);
+  if(u.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',u.theme);
+  r.classList.toggle('hc',!!u.contrast);
+  if(typeof drawMain==='function')requestAnimationFrame(drawMain);
+}
+applyUI();
+let actx=null;
+function ding(){if(!S.ui.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const t=actx.currentTime;
+  [988,1319].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),s=t+i*.12;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.4);o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+.45)})}catch(e){}}
+
+/* ---------- dados de exemplo ---------- */
+const BASE={Kiwify:{p:.0899,f:2.49},Hotmart:{p:.099,f:1},Eduzz:{p:.089,f:1}};
+let FEES=Object.assign({},BASE);
+const okUrl=u=>/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(u);
+const slug=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plataforma';
+let PRODUCTS=[],CAMPS=[],STATS=[],SALES=[],LOG=[];
+const PLACES=['Instagram Reels','Instagram Feed','Instagram Stories','Facebook Feed'];
+const ADS=['AD01 | Vídeo depoimento','AD02 | Estático antes e depois','AD03 | Reels bastidores'];
+const ADSETS=['CJ01 | Público amplo','CJ02 | Lookalike compradores'];const setOf=a=>a<2?0:1;
+const ACCTS=['CA 01 | Principal','CA 02 | Reserva'];
+const HOURW=[2,1,.6,.4,.3,.4,.8,1.5,2.4,3,3.3,3.5,3.8,3.6,3.4,3.5,3.7,4,4.6,5.4,6,6.1,5,3.4];
+const DAYS=60;
+function gen(){
+  let s=S.seed|0;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const wpick=w=>{let t=w.reduce((a,b)=>a+b,0)*rnd();for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return i}return w.length-1};
+  PRODUCTS=[{id:'p1',name:'Ebook Receitas Fit',price:37,plat:'Kiwify'},{id:'p2',name:'Curso Bolos de Pote',price:97,plat:'Hotmart'},{id:'p3',name:'Planner Financeiro',price:27,plat:'Eduzz'}];
+  CAMPS=[
+    {id:'120210',name:'[CBO] Receitas Fit | Frio | Advantage+',p:'p1',acct:0,base:420,cpa:19,cpm:28,ctr:.018},
+    {id:'120211',name:'[ABO] Receitas Fit | Interesses Dieta',p:'p1',acct:0,base:180,cpa:27,cpm:24,ctr:.014},
+    {id:'120212',name:'[CBO] Bolos de Pote | Frio | VSL',p:'p2',acct:0,base:650,cpa:46,cpm:32,ctr:.012},
+    {id:'120213',name:'[RMK] Bolos de Pote | Visitantes 7d',p:'p2',acct:1,base:120,cpa:24,cpm:45,ctr:.021},
+    {id:'120214',name:'[CBO] Planner | Frio | Carrossel',p:'p3',acct:1,base:150,cpa:25,cpm:22,ctr:.011},
+    {id:'120215',name:'[TESTE] Receitas Fit | Criativos UGC',p:'p1',acct:0,base:90,cpa:41,cpm:30,ctr:.009}];
+  CAMPS.forEach(c=>{c.w=ADS.map(()=>.3+rnd())});
+  STATS=[];SALES=[];LOG=[];
+  const now=new Date(),hourNow=now.getHours(),frac=Math.max(.04,(hourNow+now.getMinutes()/60)/24);
+  for(let i=DAYS-1;i>=0;i--){
+    const d=new Date(now);d.setDate(now.getDate()-i);const k=dkey(d),today=i===0,wk=[0,6].includes(d.getDay())?.85:1,trend=1+(DAYS-i)/DAYS*.25;
+    CAMPS.forEach(c=>{
+      const spend=c.base*(.75+rnd()*.5)*(today?frac:1)*trend;
+      const impr=spend/c.cpm*1000,clicks=impr*c.ctr*(.85+rnd()*.3),pv=clicks*(.68+rnd()*.15),ic=pv*(.08+rnd()*.06);
+      const n=Math.floor(spend/c.cpa*(.65+rnd()*.7)*wk+rnd());
+      const wsum=c.w.reduce((a,b)=>a+b,0);
+      c.w.forEach((w,a)=>{const f=w/wsum;STATS.push({d:k,c:c.id,a,p:c.p,acct:c.acct,spend:spend*f,impr:impr*f,clicks:clicks*f,pv:pv*f,ic:ic*f})});
+      const prod=PRODUCTS.find(p=>p.id===c.p);
+      for(let j=0;j<n;j++){
+        const h=wpick(today?HOURW.slice(0,hourNow+1):HOURW);
+        const r=rnd(),method=r<.55?'Pix':r<.93?'Cartão':'Boleto',q=rnd();
+        let st=method==='Pix'?(q<.9?'aprovada':q<.97?'pendente':'reembolsada'):method==='Cartão'?(q<.82?'aprovada':q<.93?'recusada':'reembolsada'):(q<.48?'aprovada':'pendente');
+        if(i>3&&st==='pendente')st='recusada';
+        const ts=new Date(d);ts.setHours(h,Math.floor(rnd()*60),0,0);
+        SALES.push(mkSale(ts,prod,method,st,prod.price,c.id,wpick(c.w),PLACES[wpick([4,3,2,1.4])]));
+      }
+    });
+  }
+  SALES.sort((a,b)=>b.ts-a.ts);
+  SALES.slice(0,8).forEach(x=>LOG.push({t:x.ts,plat:x.plat,msg:'Venda '+x.st+' — '+brl(x.gross)}));
+  S.userProds.forEach(p=>{if(!PRODUCTS.some(x=>x.id===p.id))PRODUCTS.push(Object.assign({},p))});
+  S.userCamps.forEach(c=>{if(!CAMPS.some(x=>x.id===c.id))CAMPS.push(Object.assign({cpa:0,cpm:0,ctr:0,w:[1,1,1]},c,{user:true}))});
+  S.dupes.forEach(dp=>{const src=CAMPS.find(c=>c.id===dp.from);if(src)CAMPS.push(Object.assign({},src,{id:dp.id,name:dp.name,dup:true}))});
+  applyCustom();
+}
+let sid=1;
+function mkSale(ts,prod,method,st,gross,c,a,place){
+  const fee=FEES[prod.plat]||{p:.09,f:1};
+  return{id:sid++,ts,d:dkey(ts),h:ts.getHours(),p:prod.id,plat:prod.plat,method,st,gross,net:Math.max(0,gross*(1-fee.p)-fee.f),c,a,place};
+}
+function applyCustom(){FEES=Object.assign({},BASE);S.custom.forEach(c=>{FEES[c.name]={p:c.p/100,f:c.f,custom:1};if(!PRODUCTS.some(p=>p.plat===c.name))PRODUCTS.push({id:'px_'+c.id,name:'Produto '+c.name,price:c.price||47,plat:c.name})})}
+const defUrl=p=>{const c=S.custom.find(x=>x.name===p);const t={Kiwify:'kw_8f3a21',Hotmart:'ht_51c9e0',Eduzz:'ez_a77b42'}[p]||(c?c.id:'x');return'https://webhook.exemplo-rastro.app/'+slug(p)+'/'+t};
+const urlOf=p=>S.urls[p]||defUrl(p);
+const isOn=c=>!S.paused[c.id];
+const budOf=c=>S.budgets[c.id]!=null?S.budgets[c.id]:c.base;
+const markDone=k=>{if(!S.done[k]){S.done[k]=1;save();renderOnb()}};
+
+/* ---------- filtros e períodos ---------- */
+const F=Object.assign({period:'7',from:'',to:'',plat:'all',prod:'all',acct:'all',pay:'all'},store.get('f',{}));
+function rangeOf(period){
+  let end=0,len=7;
+  if(period==='hoje')len=1;else if(period==='ontem'){end=1;len=1}else if(period==='custom'&&F.from&&F.to){let a=daysAgo(F.from),b=daysAgo(F.to);if(a<b)[a,b]=[b,a];end=Math.max(0,b);len=Math.max(1,Math.min(DAYS,a)-end+1)}else len=+period||7;
+  const mk=(e,l)=>{const out=[],now=new Date();for(let i=e+l-1;i>=e;i--){const d=new Date(now);d.setDate(now.getDate()-i);out.push(dkey(d))}return out};
+  return{keys:mk(end,len),prev:end+2*len<=DAYS?mk(end+len,len):null,len};
+}
+const prodOk=pid=>{const p=PRODUCTS.find(x=>x.id===pid);return(F.prod==='all'||F.prod===pid)&&(F.plat==='all'||(p&&p.plat===F.plat))};
+const campOf=id=>CAMPS.find(c=>c.id===id);
+const acctOk=cid=>{if(F.acct==='all')return true;const c=campOf(cid);return!!c&&String(c.acct)===F.acct};
+function slice(keys,raw){
+  const ks=new Set(keys);
+  if(raw)return{stats:STATS.filter(r=>ks.has(r.d)),sales:SALES.filter(s=>ks.has(s.d))};
+  return{stats:STATS.filter(r=>ks.has(r.d)&&prodOk(r.p)&&(F.acct==='all'||String(r.acct)===F.acct)),sales:SALES.filter(s=>ks.has(s.d)&&prodOk(s.p)&&acctOk(s.c)&&(F.pay==='all'||s.method===F.pay))};
+}
+const opDaily=()=>S.opCosts.reduce((t,o)=>t+(+o.v||0),0)/30;
+function agg(stats,sales,days){
+  const A={spend:0,impr:0,clicks:0,pv:0,ic:0,ok:0,pend:0,ref:0,rec:0,gross:0,net:0,pendVal:0,refVal:0,cost:0,all:sales.length};
+  stats.forEach(r=>{A.spend+=r.spend;A.impr+=r.impr;A.clicks+=r.clicks;A.pv+=r.pv;A.ic+=r.ic});
+  sales.forEach(s=>{if(s.st==='aprovada'){A.ok++;A.gross+=s.gross;A.net+=s.net;A.cost+=+(S.prodCost[s.p]||0)}else if(s.st==='pendente'){A.pend++;A.pendVal+=s.gross}else if(s.st==='reembolsada'){A.ref++;A.refVal+=s.gross}else A.rec++});
+  A.fees=A.gross-A.net;A.tax=A.gross*S.tax/100;A.op=(days||0)*opDaily();A.profit=A.net-A.spend-A.tax-A.cost-A.op;
+  A.roas=A.spend?A.net/A.spend:NaN;A.cpa=A.ok?A.spend/A.ok:NaN;A.margin=A.net?A.profit/A.net:NaN;A.ticket=A.ok?A.gross/A.ok:NaN;
+  A.cpm=A.impr?A.spend/A.impr*1000:NaN;A.ctr=A.impr?A.clicks/A.impr:NaN;A.cpc=A.clicks?A.spend/A.clicks:NaN;A.cpic=A.ic?A.spend/A.ic:NaN;
+  A.refRate=(A.ok+A.ref)?A.ref/(A.ok+A.ref):NaN;
+  return A;
+}
+const PLABEL=()=>({hoje:'hoje',ontem:'ontem','7':'nos últimos 7 dias','14':'nos últimos 14 dias','30':'nos últimos 30 dias'}[F.period]||('de '+dlab(rangeOf('custom').keys[0])+' a '+dlab(rangeOf('custom').keys.slice(-1)[0])));
+
+/* ---------- resumo ---------- */
+function delta(cur,prev,invert){
+  if(prev==null||!isFinite(prev)||prev===0||!isFinite(cur))return'<span class="flat">sem comparação</span>';
+  const ch=(cur-prev)/Math.abs(prev),good=invert?ch<0:ch>0;
+  return'<span class="'+(Math.abs(ch)<.005?'flat':good?'up':'down')+'">'+(ch>0?'+':'')+pct(ch)+' vs período anterior</span>';
+}
+let lastA=null;
+function renderResumo(){
+  const R=rangeOf(F.period),cur=slice(R.keys),A=agg(cur.stats,cur.sales,R.len);lastA=A;
+  const P=R.prev?(()=>{const s=slice(R.prev);return agg(s.stats,s.sales,R.len)})():null;
+  $('#headline').textContent=S.mode==='simples'?((A.profit>=0?'Você lucrou ':'Você teve prejuízo de ')+brl0(Math.abs(A.profit))+' '+PLABEL()):((A.profit>=0?'Lucro de ':'Prejuízo de ')+brl0(Math.abs(A.profit))+' '+PLABEL()+', ROAS '+x2(A.roas));
+  $('#subline').textContent=num(A.ok)+' vendas aprovadas, '+num(A.pend)+' pendentes ('+brl0(A.pendVal)+' a receber).'+(F.pay!=='all'?' Filtro '+F.pay+': o gasto com anúncios continua total, porque o Meta não separa gasto por forma de pagamento.':'')+' Dados de exemplo.';
+  const K=[
+    ['Faturamento líquido',brl(A.net),delta(A.net,P&&P.net)],
+    ['Gasto com anúncios',brl(A.spend),delta(A.spend,P&&P.spend,true)],
+    ['ROAS',x2(A.roas),delta(A.roas,P&&P.roas)],
+    ['Lucro',brl(A.profit),delta(A.profit,P&&P.profit),A.profit>=0?'up':'down'],
+    ['Margem',pct(A.margin),delta(A.margin,P&&P.margin)],
+    ['CPA',isFinite(A.cpa)?brl(A.cpa):'—',delta(A.cpa,P&&P.cpa,true)],
+    ['Vendas aprovadas',num(A.ok),delta(A.ok,P&&P.ok)],
+    ['Ticket médio',isFinite(A.ticket)?brl(A.ticket):'—',delta(A.ticket,P&&P.ticket)],
+    ['Vendas pendentes',num(A.pend)+' ('+brl0(A.pendVal)+')','<span class="flat">Pix e boleto aguardando</span>'],
+    ['Reembolsos',num(A.ref)+' ('+pct(A.refRate)+')',delta(A.ref,P&&P.ref,true)],
+    ['Impostos',brl(A.tax),'<span class="flat">'+S.tax.toLocaleString('pt-BR')+'% do bruto</span>'],
+    ['Custo por checkout',isFinite(A.cpic)?brl(A.cpic):'—',delta(A.cpic,P&&P.cpic,true)]];
+  if(S.mode==='simples'){
+    const be=A.ok?A.spend/A.ok:NaN;
+    const KS=[
+      [(A.profit>=0?'Lucro':'Prejuízo')+term('lucro'),brl(Math.abs(A.profit)),A.profit>=0?'O que sobrou no seu bolso depois de todos os custos.':'Você gastou mais do que ganhou neste período.',A.profit>=0?'up':'down'],
+      ['Dinheiro que entrou'+term('liquido'),brl(A.net),'Valor das vendas aprovadas, já sem a taxa da plataforma.'],
+      ['Gasto com anúncios',brl(A.spend),'Quanto foi pago ao Facebook, Google ou TikTok.'],
+      ['Vendas aprovadas',num(A.ok),A.pend?num(A.pend)+' ainda aguardando pagamento (Pix ou boleto).':'Nenhuma venda aguardando pagamento.'],
+      ['Retorno do anúncio'+term('roas'),isFinite(A.roas)?'R$ '+x2(A.roas):'—',isFinite(A.roas)?'Para cada R$ 1 em anúncio, voltaram R$ '+x2(A.roas)+'.':'Sem gasto no período.'],
+      ['Custo de cada venda'+term('cpa'),isFinite(be)?brl(be):'—','Quanto de anúncio foi preciso, em média, para fazer uma venda.']];
+    $('#kpis').innerHTML=KS.map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="big '+(k[3]||'')+'">'+esc(k[1])+'</div><div class="ex">'+k[2]+'</div></div>').join('');
+  } else
+  $('#kpis').innerHTML=K.map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="big '+(k[3]||'')+'">'+esc(k[1])+'</div><div class="d">'+k[2]+'</div></div>').join('');
+  const goal=S.goal*R.len,g=goal?Math.max(0,A.profit)/goal:0;
+  $('#goalLbl').textContent=brl0(goal)+' no período';$('#goalVal').textContent=brl(A.profit);$('#goalVal').className='big '+(A.profit>=0?'up':'down');
+  $('#goalBar').style.width=Math.min(100,g*100)+'%';
+  $('#goalNote').textContent=!goal?'Defina uma meta em Custos e impostos.':A.profit>=goal?'Meta batida. Veja em Campanhas quais têm ROAS acima de 2 para escalar.':pct(g)+' da meta. Faltam '+brl0(goal-A.profit)+'.';
+  $('#waLink').href='https://wa.me/?text='+encodeURIComponent(waText());
+  const fu=[['Impressões',A.impr,null],['Cliques no link',A.clicks,A.ctr,'CTR'],['Visualizações da página',A.pv,A.clicks?A.pv/A.clicks:NaN,'dos cliques'],['Checkouts iniciados',A.ic,A.pv?A.ic/A.pv:NaN,'da página'],['Vendas aprovadas',A.ok,A.ic?A.ok/A.ic:NaN,'do checkout']];
+  $('#funnel').innerHTML=fu.map(f=>'<div class="r"><span>'+f[0]+(f[2]!=null?' <span class="note">'+pct(f[2])+' '+f[3]+'</span>':'')+'</span><span class="num">'+num(f[1])+'</span><div class="bar"><b style="width:'+(A.impr?Math.max(1.5,Math.pow(f[1]/A.impr,.25)*100):0)+'%"></b></div></div>').join('');
+  const ok=cur.sales.filter(s=>s.st==='aprovada'),hc=Array(24).fill(0);ok.forEach(s=>hc[s.h]++);const hm=Math.max(1,...hc);
+  $('#hours').innerHTML=hc.map((v,h)=>'<div style="height:'+(v/hm*100)+'%" title="'+h+'h: '+v+' vendas"></div>').join('');
+  $('#hourPeak').textContent=ok.length?'pico às '+hc.indexOf(Math.max(...hc))+'h':'';$('#hours').setAttribute('aria-label',ok.length?'Vendas por hora. Maior movimento às '+hc.indexOf(Math.max(...hc))+' horas, com '+Math.max(...hc)+' vendas.':'Sem vendas aprovadas no período.');
+  $('#pay').innerHTML=['Pix','Cartão','Boleto'].map(m=>{const all=cur.sales.filter(s=>s.method===m),a=all.filter(s=>s.st==='aprovada');const v=a.reduce((t,s)=>t+s.gross,0);
+    return'<div class="r"><span>'+m+' <span class="note">'+num(a.length)+' de '+num(all.length)+', '+pct(all.length?a.length/all.length:NaN)+'</span></span><span class="num">'+brl0(v)+'</span><div class="bar"><b style="width:'+(A.gross?v/A.gross*100:0)+'%"></b></div></div>'}).join('');
+  $('#place').innerHTML=PLACES.map(p=>{const a=ok.filter(s=>s.place===p);return[p,a.length]}).sort((a,b)=>b[1]-a[1])
+    .map(r=>'<div class="r"><span>'+r[0]+'</span><span class="num">'+num(r[1])+' vendas</span><div class="bar"><b style="width:'+(ok.length?r[1]/ok.length*100:0)+'%"></b></div></div>').join('');
+  const rows=campRows('c',cur).filter(r=>r.A.spend||r.A.ok).sort((a,b)=>b.A.profit-a.A.profit).slice(0,5);const mx=Math.max(1,...rows.map(r=>Math.abs(r.A.profit)));
+  $('#topCamps').innerHTML=rows.map(r=>'<div class="r"><span>'+esc(r.name)+' <span class="note">ROAS '+x2(r.A.roas)+', '+num(r.A.ok)+' vendas</span></span><span class="num '+(r.A.profit>=0?'up':'down')+'">'+brl(r.A.profit)+'</span><div class="bar"><b style="width:'+(Math.abs(r.A.profit)/mx*100)+'%;background:'+(r.A.profit>=0?'var(--pos)':'var(--neg)')+'"></b></div></div>').join('')||'<p class="note">Sem campanhas com gasto no período.</p>';
+  const W=[['Anúncios',A.spend],['Taxas das plataformas',A.fees],['Impostos',A.tax],['Custo dos produtos',A.cost],['Custos de operação',A.op],[A.profit>=0?'Lucro':'Prejuízo',A.profit]];
+  $('#where').innerHTML=W.map(w=>'<div class="r"><span>'+w[0]+'</span><span class="num'+(w[0]==='Lucro'?' up':w[0]==='Prejuízo'?' down':'')+'">'+brl0(w[1])+' <span class="note">'+pct(A.gross?Math.abs(w[1])/A.gross:NaN)+'</span></span><div class="bar"><b style="width:'+(A.gross?Math.min(100,Math.abs(w[1])/A.gross*100):0)+'%;background:'+(w[0]==='Lucro'?'var(--pos)':w[0]==='Prejuízo'?'var(--neg)':'var(--cob)')+'"></b></div></div>').join('');
+  renderOnb();renderSimpleTop(cur);drawMain();
+}
+/* ---------- modo simples: situação das campanhas ---------- */
+function breakEven(pid){const p=PRODUCTS.find(x=>x.id===pid);if(!p)return NaN;const f=FEES[p.plat]||{p:.09,f:1};return p.price*(1-f.p)-f.f-p.price*S.tax/100-(+(S.prodCost[pid]||0))}
+function situation(c,A){
+  const be=breakEven(c.p);
+  if(!A.spend&&!A.ok)return['mute','Sem dados ainda','Ainda não houve gasto nem venda nesta campanha no período.',null];
+  if(!isFinite(be)||be<=0)return['warn','Confira os custos','O preço do produto não cobre as taxas e os custos. Revise em Custos e impostos.',null];
+  if(A.ok===0)return A.spend>be*1.5?['neg','Gastando sem vender','Gastou '+brl0(A.spend)+' e não vendeu nada. O limite por venda é '+brl(be)+'.','pause']:['mute','Aprendendo','Ainda é cedo para decidir. Deixe a campanha rodar mais um pouco.',null];
+  if(A.cpa<=be*.7)return['pos','Dando lucro','Cada venda custa '+brl(A.cpa)+', bem abaixo do limite de '+brl(be)+'. Dá para aumentar o orçamento aos poucos.','up'];
+  if(A.cpa<=be)return['pos','Lucro pequeno','Cada venda custa '+brl(A.cpa)+', perto do limite de '+brl(be)+'. Mantenha e observe.',null];
+  if(A.cpa<=be*1.25)return['warn','No limite','Cada venda custa '+brl(A.cpa)+', um pouco acima do limite de '+brl(be)+'. Teste anúncios novos antes de gastar mais.',null];
+  return['neg','Dando prejuízo','Cada venda custa '+brl(A.cpa)+' e o limite é '+brl(be)+'. O recomendado é pausar.','pause'];
+}
+const ACTLBL={pause:'Pausar campanha',up:'Aumentar orçamento 20%'};
+function renderSimpleTop(cur){
+  const box=$('#simpleTop');if(S.mode!=='simples'){box.innerHTML='';return}
+  const st=wizProgress();let h='';
+  if(!S.wiz.complete)h+='<div class="hero"><div><h2>'+(st.done?'Continue a configuração: etapa '+(Math.min(S.wiz.step,WSTEPS.length-1)+1)+' de '+WSTEPS.length:'Vamos configurar seu rastreamento')+'</h2><p>O assistente mostra o que fazer em cada etapa e confere se você colocou tudo certo.</p><div class="rbar"><b style="width:'+(st.done/WSTEPS.length*100)+'%"></b></div></div><button class="btn" type="button" data-open-wiz>'+(st.done?'Continuar configuração':'Começar configuração')+'</button></div>';
+  const rows=campRows('c',cur).filter(r=>isOn(r.c)||r.A.spend).map(r=>({r,s:situation(r.c,r.A)}));
+  const rank={neg:0,warn:1,pos:2,mute:3};rows.sort((a,b)=>rank[a.s[0]]-rank[b.s[0]]);
+  h+='<div class="panel" style="margin-top:16px"><div class="ph"><h2>O que fazer agora</h2><small>resultado '+esc(PLABEL())+'</small></div><div class="todo">'+
+    (rows.map(({r,s})=>'<div class="it"><div><span class="sem '+s[0]+'"><i></i>'+s[1]+'</span> <b style="margin-left:6px">'+esc(r.name)+'</b>'+(isOn(r.c)?'':' <span class="note">(pausada)</span>')+'<p>'+esc(s[2])+'</p></div>'+
+      (s[3]&&!(s[3]==='pause'&&!isOn(r.c))?'<button class="btn sm'+(s[3]==='pause'?' danger':'')+'" type="button" data-act="'+s[3]+'" data-id="'+r.id+'">'+ACTLBL[s[3]]+'</button>':'<span></span>')+'</div>').join('')||'<p class="note">Nenhuma campanha ainda. Use a configuração guiada para cadastrar a primeira.</p>')+'</div></div>';
+  box.innerHTML=h;
+}
+$('#simpleTop').addEventListener('click',e=>{
+  if(e.target.closest('[data-open-wiz]')){openWiz();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const c=campOf(b.dataset.id);
+  if(b.dataset.act==='pause'){S.paused[c.id]=1;save();toast('Campanha pausada: '+c.name)}
+  else{const v=budOf(c)*1.2;setBudget(c,v,'Orçamento de '+c.name+' aumentado para '+brl0(Math.round(v))+' por dia')}
+  renderAll()});
+function waText(){const A=lastA;if(!A)return'';
+  return'*Resumo '+PLABEL()+'*\nFaturamento líquido: '+brl(A.net)+'\nGasto com anúncios: '+brl(A.spend)+'\n'+(A.profit>=0?'Lucro: ':'Prejuízo: ')+brl(Math.abs(A.profit))+'\nROAS: '+x2(A.roas)+'\nCPA: '+(isFinite(A.cpa)?brl(A.cpa):'—')+'\nVendas aprovadas: '+num(A.ok)+' (pendentes: '+num(A.pend)+')';}
+$('#waCopy').addEventListener('click',()=>copyText(waText(),'Resumo copiado. Cole no WhatsApp.'));
+
+/* ---------- gráfico principal ---------- */
+const svg=$('#mainSvg'),tip=$('#tip');let series=[];
+function drawMain(){
+  if(!svg)return;
+  const single=F.period==='hoje'||F.period==='ontem',R=rangeOf(F.period),keys=single?rangeOf('7').keys:R.keys,hl=single?R.keys[0]:null;
+  $('#chartTitle').textContent=single?'Últimos 7 dias, com o dia escolhido em destaque':'Faturamento, gasto e lucro por dia';
+  series=keys.map(k=>{const s=slice([k]);const A=agg(s.stats,s.sales,1);return{k,net:A.net,spend:A.spend,profit:A.profit,ok:A.ok,roas:A.roas}});
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const fs=11*S.ui.font,narrow=W<520,pl=narrow?42:66,pr=10,pt=12,pb=26*S.ui.font,iw=W-pl-pr,ih=H-pt-pb;
+  const hi=Math.max(1,...series.map(d=>Math.max(d.net,d.spend,d.profit))),lo=Math.min(0,...series.map(d=>d.profit));
+  const y=v=>pt+ih-(v-lo)/(hi-lo)*ih,bw=iw/series.length,gw=Math.max(1,Math.min(bw*.36,22));
+  let g='';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="'+fs+'" fill="var(--mute)">'+(narrow?Math.round(v/1000)+'k':'R$ '+Math.round(v).toLocaleString('pt-BR'))+'</text>'}
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--mute)"/>';
+  const every=Math.ceil(series.length/(narrow?5:10));
+  series.forEach((d,i)=>{const cx=pl+bw*i+bw/2,op=hl&&d.k!==hl?.35:1;
+    g+='<rect x="'+(cx-gw-1)+'" y="'+y(d.net)+'" width="'+gw+'" height="'+Math.max(0,y(0)-y(d.net))+'" fill="var(--cob)" opacity="'+op+'" rx="2"/>';
+    g+='<rect x="'+(cx+1)+'" y="'+y(d.spend)+'" width="'+gw+'" height="'+Math.max(0,y(0)-y(d.spend))+'" fill="var(--spend)" opacity="'+op+'" rx="2"/>';
+    if(i%every===0||i===series.length-1)g+='<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" font-size="'+fs+'" fill="var(--mute)">'+dlab(d.k)+'</text>'});
+  g+='<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3" points="'+series.map((d,i)=>(pl+bw*i+bw/2)+','+y(d.profit)).join(' ')+'"/>';
+  series.forEach((d,i)=>{g+='<circle cx="'+(pl+bw*i+bw/2)+'" cy="'+y(d.profit)+'" r="'+(narrow||series.length>20?3:4)+'" fill="'+(d.profit>=0?'var(--pos)':'var(--neg)')+'" stroke="var(--bg)" stroke-width="1.5"/>'});
+  svg.innerHTML=g;svg.dataset.pl=pl;svg.dataset.bw=bw;
+  const best=series.reduce((a,b)=>b.profit>a.profit?b:a,series[0]),worst=series.reduce((a,b)=>b.profit<a.profit?b:a,series[0]);
+  svg.setAttribute('aria-label','Gráfico de '+series.length+' dias. Melhor dia '+dlab(best.k)+' com lucro de '+brl0(best.profit)+'. Pior dia '+dlab(worst.k)+' com '+brl0(worst.profit)+'. Passe o mouse para ver cada dia.');
+}
+const ro=new ResizeObserver(()=>drawMain());ro.observe(svg);
+svg.addEventListener('mousemove',e=>{
+  const r=svg.getBoundingClientRect(),i=Math.floor((e.clientX-r.left-(+svg.dataset.pl||0))/(+svg.dataset.bw||1));const d=series[i];if(!d){tip.style.display='none';return}
+  tip.innerHTML='<b>'+dlab(d.k)+'</b><br>Faturamento '+brl(d.net)+'<br>Gasto '+brl(d.spend)+'<br>Lucro '+brl(d.profit)+'<br>'+d.ok+' vendas, ROAS '+x2(d.roas);
+  tip.style.display='block';const tw=tip.offsetWidth;let x=e.clientX-r.left+12;if(x+tw>r.width)x=e.clientX-r.left-tw-12;tip.style.left=Math.max(0,x)+'px';tip.style.top=Math.max(0,e.clientY-r.top-40)+'px'});
+svg.addEventListener('mouseleave',()=>tip.style.display='none');
+
+/* ---------- campanhas ---------- */
+let lvl='c',sortK='profit',sortD='desc',lastCamp=[];
+function campRows(level,cur){
+  const out=[];
+  CAMPS.filter(c=>prodOk(c.p)&&(F.acct==='all'||String(c.acct)===F.acct)).forEach(c=>{
+    const ks=level==='c'?[null]:level==='s'?[0,1]:[0,1,2];
+    ks.forEach(k=>{
+      const m=r=>k==null||(level==='s'?r.a!=null&&setOf(r.a)===k:r.a===k);
+      const st=cur.stats.filter(r=>r.c===c.id&&m(r)),sa=cur.sales.filter(s=>s.c===c.id&&m(s));
+      out.push({id:c.id,k,c,name:k==null?c.name:level==='s'?ADSETS[k]:ADS[k],sub:k==null?ACCTS[c.acct]:c.name+(level==='a'?' / '+ADSETS[setOf(k)]:''),A:agg(st,sa,0)});
+    });
+  });
+  return out;
+}
+const COLS=[['status','Status',0,0],['name','Nome',0,0],['budget','Orçamento/dia',1,0],['spend','Gastos',1,0],['ok','Vendas',1,0],['net','Faturamento',1,1],['profit','Lucro',1,0],['sit','Situação',0,0],['roas','ROAS',1,1],['cpa','CPA',1,1],['margin','Margem',1,1],['ic','Checkouts',1,1],['cpic','Custo/checkout',1,1],['cpm','CPM',1,1],['ctr','CTR',1,1],['cpc','CPC',1,1],['pend','Pendentes',1,1],['act','Ações',0,0]];
+function renderCamps(){
+  const cur=slice(rangeOf(F.period).keys),q=$('#cSearch').value.trim().toLowerCase();
+  let rows=campRows(lvl,cur).filter(r=>!q||(r.name+' '+r.sub).toLowerCase().includes(q));
+  const val=r=>sortK==='name'?r.name:sortK==='status'?(isOn(r.c)?1:0):sortK==='budget'?budOf(r.c):r.A[sortK];
+  rows.sort((a,b)=>{let x=val(a),y=val(b);if(typeof x==='string')return sortD==='asc'?x.localeCompare(y):y.localeCompare(x);x=isFinite(x)?x:-1e12;y=isFinite(y)?y:-1e12;return sortD==='asc'?x-y:y-x});
+  lastCamp=rows;
+  const ids=new Set(rows.map(r=>r.id));
+  const T=agg(cur.stats.filter(r=>ids.has(r.c)),cur.sales.filter(s=>ids.has(s.c)),0);
+  const vis=COLS.filter(c=>S.mode!=='simples'||!c[3]);
+  const money=n=>isFinite(n)?brl(n):'—';
+  const V={spend:A=>money(A.spend),ok:A=>num(A.ok),net:A=>money(A.net),profit:A=>money(A.profit),roas:A=>x2(A.roas),cpa:A=>money(A.cpa),margin:A=>pct(A.margin),ic:A=>num(A.ic),cpic:A=>money(A.cpic),cpm:A=>money(A.cpm),ctr:A=>pct(A.ctr),cpc:A=>money(A.cpc),pend:A=>num(A.pend)};
+  const cellsFor=(A,r)=>vis.map(c=>{const k=c[0];
+    if(k==='status')return'<td>'+(!r?'':r.k==null?'<button class="sw" role="switch" aria-checked="'+isOn(r.c)+'" aria-label="Ativar ou pausar '+esc(r.name)+'" data-sw="'+r.id+'"></button>':'<span class="note">'+(isOn(r.c)?'Ativo':'Pausado')+'</span>')+'</td>';
+    if(k==='name')return r?'<td class="name" title="'+esc(r.name+' — '+r.sub)+'">'+esc(r.name)+'<br><span class="note">'+esc(r.sub)+'</span></td>':'<td>Total ('+rows.length+')</td>';
+    if(k==='budget')return'<td class="n">'+(r&&r.k==null?'<span class="bud"><button type="button" data-bud="-" data-id="'+r.id+'" aria-label="Diminuir orçamento em 20%">−</button><span>'+brl0(budOf(r.c))+'</span><button type="button" data-bud="+" data-id="'+r.id+'" aria-label="Aumentar orçamento em 20%">+</button></span>':'')+'</td>';
+    if(k==='sit'){if(!r)return'<td></td>';const st=situation(r.c,r.A);return'<td><span class="sem '+st[0]+'" title="'+esc(st[2])+'"><i></i>'+st[1]+'</span></td>'}
+    if(k==='act')return'<td>'+(r&&r.k==null?'<button class="btn ghost sm" type="button" data-dup="'+r.id+'">Duplicar</button>'+(r.c.dup?' <button class="btn danger sm" type="button" data-deldup="'+r.id+'">Excluir</button>':''):'')+'</td>';
+    return'<td class="n'+(k==='profit'?(A.profit>=0?' up':' down'):'')+'">'+V[k](A)+'</td>'}).join('');
+  $('#cTable').innerHTML='<thead><tr>'+vis.map(c=>(c[0]==='act'||c[0]==='sit')?'<th>'+c[1]+(c[0]==='sit'?term('situacao'):'')+'</th>':'<th scope="col" class="'+(c[2]?'n':'')+'" data-k="'+c[0]+'"'+(sortK===c[0]?' data-dir="'+sortD+'" aria-sort="'+(sortD==='asc'?'ascending':'descending')+'"':'')+' tabindex="0">'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+cellsFor(r.A,r)+'</tr>').join('')+'<tr class="tot">'+cellsFor(T,null)+'</tr></tbody>';
+}
+function setBudget(c,v,why){S.budgets[c.id]=Math.max(1,Math.round(v));save();if(why)toast(why)}
+$('#cTable').addEventListener('click',e=>{
+  const th=e.target.closest('th[data-k]');if(th){sortBy(th.dataset.k);return}
+  const sw=e.target.closest('[data-sw]');if(sw){const c=campOf(sw.dataset.sw);if(isOn(c))S.paused[c.id]=1;else delete S.paused[c.id];save();toast((isOn(c)?'Campanha ativada: ':'Campanha pausada: ')+c.name);renderCamps();return}
+  const b=e.target.closest('[data-bud]');if(b){const c=campOf(b.dataset.id),v=budOf(c)*(b.dataset.bud==='+'?1.2:.8);setBudget(c,v,'Orçamento de '+c.name+': '+brl0(Math.round(v))+' por dia');renderCamps();return}
+  const d=e.target.closest('[data-dup]');if(d){const c=campOf(d.dataset.dup),id='9'+Date.now().toString().slice(-6),name=c.name.replace(/ \(cópia( \d+)?\)$/,'')+' (cópia)';
+    S.dupes.push({id,from:c.dup?(S.dupes.find(x=>x.id===c.id)||{}).from||c.id:c.id,name});S.paused[id]=1;S.budgets[id]=budOf(c);save();gen();toast('Campanha duplicada e pausada: '+name);renderAll();return}
+  const x=e.target.closest('[data-deldup]');if(x){S.dupes=S.dupes.filter(dd=>dd.id!==x.dataset.deldup);delete S.paused[x.dataset.deldup];delete S.budgets[x.dataset.deldup];save();gen();toast('Cópia excluída');renderAll()}
+});
+$('#cTable').addEventListener('keydown',e=>{const th=e.target.closest('th[data-k]');if(th&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sortBy(th.dataset.k)}});
+function sortBy(k){if(sortK===k)sortD=sortD==='asc'?'desc':'asc';else{sortK=k;sortD=k==='name'?'asc':'desc'}renderCamps();const th=$('#cTable th[data-k="'+k+'"]');if(th)th.focus()}
+$$('[data-lvl]').forEach(b=>b.addEventListener('click',()=>{lvl=b.dataset.lvl;$$('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCamps()}));
+$('#cSearch').addEventListener('input',renderCamps);
+$('#cCopy').addEventListener('click',()=>{const h=['Nome','Detalhe','Orçamento/dia','Gastos','Vendas','Faturamento','Lucro','ROAS','CPA','Margem','Checkouts','CPM','CTR','CPC','Pendentes'];
+  const f=n=>isFinite(n)?n.toFixed(2).replace('.',','):'';
+  copyText([h.join('\t')].concat(lastCamp.map(r=>[r.name,r.sub,r.k==null?budOf(r.c):'',f(r.A.spend),r.A.ok,f(r.A.net),f(r.A.profit),f(r.A.roas),f(r.A.cpa),f(r.A.margin*100),Math.round(r.A.ic),f(r.A.cpm),f(r.A.ctr*100),f(r.A.cpc),r.A.pend].join('\t'))).join('\n'),'Tabela copiada. Cole no Excel ou no Google Planilhas.')});
+
+/* ---------- vendas ---------- */
+let sStatus='todas',shown=60,lastSales=[];
+const STS=[['todas','Todas'],['aprovada','Aprovadas'],['pendente','Pendentes'],['reembolsada','Reembolsadas'],['recusada','Recusadas']];
+$('#sSeg').innerHTML=STS.map(s=>'<button type="button" data-st="'+s[0]+'" aria-pressed="'+(s[0]==='todas')+'">'+s[1]+'</button>').join('');
+$('#sSeg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;sStatus=b.dataset.st;shown=60;$$('[data-st]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderSales()});
+$('#sSearch').addEventListener('input',()=>{shown=60;renderSales()});
+$('#moreBtn').addEventListener('click',()=>{shown+=60;renderSales()});
+const fmtD=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function renderSales(){
+  const cur=slice(rangeOf(F.period).keys).sales,q=$('#sSearch').value.trim().toLowerCase();
+  const rows=cur.filter(s=>sStatus==='todas'||s.st===sStatus).map(s=>{const c=campOf(s.c),p=PRODUCTS.find(x=>x.id===s.p);return{s,cn:c?c.name:'Sem rastreio',sn:c&&s.a!=null?ADSETS[setOf(s.a)]:'—',an:c&&s.a!=null?ADS[s.a]:'—',pn:p?p.name:'—'}})
+    .filter(r=>!q||(r.cn+' '+r.an+' '+r.pn+' '+r.sn).toLowerCase().includes(q));
+  lastSales=rows;
+  const sm=S.mode==='simples';
+  $('#sTable').innerHTML='<thead><tr><th>Data</th><th>Produto</th>'+(sm?'':'<th>Plataforma</th>')+'<th>Pagamento</th><th>Status</th><th class="n">'+(sm?'Valor':'Bruto')+'</th>'+(sm?'':'<th class="n">Líquido</th>')+'<th>Campanha</th>'+(sm?'':'<th>Conjunto</th><th>Anúncio</th><th>Posicionamento</th>')+'</tr></thead><tbody>'+
+    (rows.slice(0,shown).map(r=>'<tr><td>'+fmtD(r.s.ts)+'</td><td>'+esc(r.pn)+'</td>'+(sm?'':'<td>'+esc(r.s.plat)+'</td>')+'<td>'+esc(r.s.method)+'</td><td><span class="pill '+esc(r.s.st)+'">'+esc(r.s.st)+'</span></td><td class="n">'+brl(r.s.gross)+'</td>'+(sm?'':'<td class="n">'+brl(r.s.net)+'</td>')+'<td class="name">'+esc(r.cn)+'</td>'+(sm?'':'<td>'+esc(r.sn)+'</td><td>'+esc(r.an)+'</td><td>'+esc(r.s.place||'—')+'</td>')+'</tr>').join('')||'<tr><td colspan="11">Nenhuma venda com esses filtros. Troque o período, o status ou a forma de pagamento.</td></tr>')+'</tbody>';
+  $('#sCount').textContent='Mostrando '+Math.min(shown,rows.length)+' de '+rows.length+' vendas';
+  $('#moreBtn').style.display=rows.length>shown?'':'none';
+}
+$('#sCopy').addEventListener('click',()=>{copyText(['Data\tProduto\tPlataforma\tPagamento\tStatus\tBruto\tLíquido\tCampanha\tConjunto\tAnúncio\tPosicionamento'].concat(lastSales.map(r=>[fmtD(r.s.ts),r.pn,r.s.plat,r.s.method,r.s.st,r.s.gross.toFixed(2).replace('.',','),r.s.net.toFixed(2).replace('.',','),r.cn,r.sn,r.an,r.s.place||''].join('\t'))).join('\n'),'Tabela copiada. Cole no Excel ou no Google Planilhas.')});
+$('#csvBtn').addEventListener('click',()=>{
+  const lines=$('#csvIn').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let n=0,bad=0;
+  lines.forEach(l=>{const sep=l.includes(';')?';':',';const f=l.split(sep).map(x=>x.trim());if(f.length<6){bad++;return}
+    const ts=new Date(f[0].replace(' ','T'));const val=parseFloat(String(f[5]).replace(/\.(?=\d{3})/g,'').replace(',','.'));if(isNaN(ts)||isNaN(val)){bad++;return}
+    let p=PRODUCTS.find(x=>x.name.toLowerCase()===f[1].toLowerCase());const plat=Object.keys(FEES).find(k=>k.toLowerCase()===f[2].toLowerCase())||'Kiwify';
+    if(!p){p={id:'pi'+uid(),name:f[1],price:val,plat};PRODUCTS.push(p);fillFilters()}
+    const st=(f[4]||'aprovada').toLowerCase().replace(/s$/,''),uc=f.slice(6).join(sep);
+    const c=CAMPS.find(x=>uc&&(uc.includes(x.id)||uc.startsWith(x.name)));
+    const m=/pix/i.test(f[3])?'Pix':/bol/i.test(f[3])?'Boleto':'Cartão';
+    SALES.push(mkSale(ts,p,m,['aprovada','pendente','reembolsada','recusada'].includes(st)?st:'aprovada',val,c?c.id:null,null,null));n++});
+  SALES.sort((a,b)=>b.ts-a.ts);$('#csvMsg').textContent=n+' vendas importadas'+(bad?', '+bad+' linhas ignoradas (formato inválido)':'')+'.';renderAll();
+});
+
+/* ---------- produtos ---------- */
+function renderProds(){
+  const cur=slice(rangeOf(F.period).keys);
+  const rows=PRODUCTS.filter(p=>prodOk(p.id)).map(p=>{const st=cur.stats.filter(r=>r.p===p.id),sa=cur.sales.filter(s=>s.p===p.id);return{p,A:agg(st,sa,0)}}).sort((a,b)=>b.A.profit-a.A.profit);
+  $('#pTable').innerHTML='<thead><tr><th>Posição</th><th>Produto</th><th>Plataforma</th><th class="n">Preço</th><th class="n">Vendas</th><th class="n">Faturamento líquido</th><th class="n">Gasto com anúncios</th><th class="n">Custo do produto</th><th class="n">Lucro</th><th class="n">Margem</th><th class="n">ROAS</th><th class="n">Reembolsos</th></tr></thead><tbody>'+
+    rows.map((r,i)=>'<tr><td>'+(i+1)+'º</td><td>'+esc(r.p.name)+'</td><td>'+esc(r.p.plat)+'</td><td class="n">'+brl(r.p.price)+'</td><td class="n">'+num(r.A.ok)+'</td><td class="n">'+brl(r.A.net)+'</td><td class="n">'+brl(r.A.spend)+'</td><td class="n">'+brl(r.A.cost)+'</td><td class="n '+(r.A.profit>=0?'up':'down')+'">'+brl(r.A.profit)+'</td><td class="n">'+pct(r.A.margin)+'</td><td class="n">'+x2(r.A.roas)+'</td><td class="n">'+num(r.A.ref)+' ('+pct(r.A.refRate)+')</td></tr>').join('')+'</tbody>';
+}
+
+/* ---------- regras ---------- */
+const METRICS={cpa:['CPA','R$'],roas:['ROAS',''],profit:['Lucro','R$'],spend:['Gasto','R$'],ok:['Vendas aprovadas','']};
+const ACTIONS={pause:'pausar a campanha',activate:'ativar a campanha',up:'aumentar o orçamento em',down:'diminuir o orçamento em',notify:'só me avisar'};
+const RPER={hoje:'hoje',ontem:'ontem','7':'nos últimos 7 dias'};
+const opt=(o,v)=>Object.entries(o).map(([k,l])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+(Array.isArray(l)?l[0]:l)+'</option>').join('');
+function renderRules(){
+  $('#rules').innerHTML=S.rules.map(r=>'<div class="rule" data-rid="'+r.id+'"><button class="sw" role="switch" aria-checked="'+!!r.on+'" data-rk="on" aria-label="Ligar ou desligar regra"></button>'+
+    '<span class="txt">Se</span><select data-rk="metric" aria-label="Métrica">'+opt(METRICS,r.metric)+'</select>'+
+    '<select data-rk="period" aria-label="Período">'+opt(RPER,r.period)+'</select>'+
+    '<span class="txt">for</span><select data-rk="op" aria-label="Comparação"><option value=">"'+(r.op==='>'?' selected':'')+'>maior que</option><option value="<"'+(r.op==='<'?' selected':'')+'>menor que</option></select>'+
+    '<input type="number" step="0.01" data-rk="val" value="'+(+r.val)+'" aria-label="Valor">'+
+    '<span class="txt">então</span><select data-rk="action" aria-label="Ação">'+opt(ACTIONS,r.action)+'</select>'+
+    ((r.action==='up'||r.action==='down')?'<input type="number" min="1" max="100" data-rk="amt" value="'+(+r.amt||20)+'" aria-label="Porcentagem" style="width:70px"><span class="txt">%</span>':'')+
+    '<button class="btn danger sm" type="button" data-rdel="'+r.id+'" style="margin-left:auto">Excluir</button></div>').join('')||'<p class="note">Nenhuma regra ainda. Clique em Nova regra.</p>';
+  $('#ruleLog').innerHTML=S.ruleLog.map(l=>'<div><span>'+esc(l.msg)+'</span><span class="note">'+esc(new Date(l.t).toLocaleString('pt-BR'))+'</span></div>').join('')||'<p class="note">Nada ainda. Ligue uma regra e clique em Verificar agora.</p>';
+}
+$('#rules').addEventListener('change',e=>{const el=e.target,row=el.closest('[data-rid]');if(!row||!el.dataset.rk)return;const r=S.rules.find(x=>x.id===row.dataset.rid);
+  r[el.dataset.rk]=el.type==='number'?(parseFloat(el.value)||0):el.value;save();if(el.dataset.rk==='action')renderRules()});
+$('#rules').addEventListener('click',e=>{const sw=e.target.closest('[data-rk=on]');const row=e.target.closest('[data-rid]');
+  if(sw&&row){const r=S.rules.find(x=>x.id===row.dataset.rid);r.on=!r.on;save();renderRules();if(r.on){markDone('rule');toast('Regra ligada')}return}
+  const d=e.target.closest('[data-rdel]');if(d){S.rules=S.rules.filter(x=>x.id!==d.dataset.rdel);save();renderRules()}});
+$('#ruleAdd').addEventListener('click',()=>{S.rules.push({id:'r'+uid(),on:false,metric:'cpa',op:'>',val:40,period:'hoje',action:'pause',amt:20});save();renderRules();toast('Regra criada. Ajuste e ligue o botão.')});
+$('#ruleRun').addEventListener('click',()=>runRules(true));
+function runRules(manual){
+  const today=dkey(new Date());let n=0;
+  S.rules.filter(r=>r.on).forEach(r=>{
+    const sl=slice(rangeOf(r.period).keys,true);
+    CAMPS.forEach(c=>{
+      const A=agg(sl.stats.filter(x=>x.c===c.id),sl.sales.filter(x=>x.c===c.id),0),v=A[r.metric];
+      if(!isFinite(v)||!(r.op==='>'?v>r.val:v<r.val))return;
+      const key=r.id+'|'+c.id;if(S.fired[key]===today)return;
+      if(r.action==='pause'&&!isOn(c))return;if(r.action==='activate'&&isOn(c))return;
+      let msg='';const mv=METRICS[r.metric][1]==='R$'?brl(v):x2(v);
+      if(r.action==='pause'){S.paused[c.id]=1;msg='Pausou '+c.name}
+      else if(r.action==='activate'){delete S.paused[c.id];msg='Ativou '+c.name}
+      else if(r.action==='up'||r.action==='down'){const nv=budOf(c)*(1+(r.action==='up'?1:-1)*(+r.amt||20)/100);setBudget(c,nv);msg=(r.action==='up'?'Aumentou':'Diminuiu')+' o orçamento de '+c.name+' para '+brl0(Math.round(nv))}
+      else msg='Aviso: '+c.name;
+      msg+=' ('+METRICS[r.metric][0]+' '+RPER[r.period]+': '+mv+')';
+      S.fired[key]=today;S.ruleLog.unshift({t:Date.now(),msg});n++;toast(msg);
+    });
+  });
+  S.ruleLog=S.ruleLog.slice(0,40);save();
+  if(manual&&!n)toast(S.rules.some(r=>r.on)?'Nenhuma regra precisou agir agora.':'Nenhuma regra ligada.');
+  if(n){renderRules();renderCamps()}
+}
+setInterval(()=>runRules(false),60000);
+
+/* ---------- links UTM ---------- */
+const PRESETS={
+  meta:{source:'FB',campaign:'{{campaign.name}}|{{campaign.id}}',medium:'{{adset.name}}|{{adset.id}}',content:'{{ad.name}}|{{ad.id}}',term:'{{placement}}'},
+  google:{source:'google',campaign:'{campaignid}',medium:'cpc',content:'{creative}',term:'{keyword}'},
+  tiktok:{source:'tiktok',campaign:'__CAMPAIGN_NAME__|__CAMPAIGN_ID__',medium:'__AID_NAME__|__AID__',content:'__CID_NAME__|__CID__',term:'__PLACEMENT__'}};
+const UF=['source','campaign','medium','content','term'];
+function setPreset(k){UF.forEach(f=>$('#u_'+f).value=PRESETS[k][f]);buildUtm()}
+function buildUtm(){
+  const params=UF.map(f=>[f,$('#u_'+f).value.trim()]).filter(p=>p[1]).map(p=>'utm_'+p[0]+'='+p[1]).join('&');
+  const base=$('#uBase').value.trim();
+  $('#uParams').textContent=params;$('#uFull').textContent=base?(base+(base.includes('?')?'&':'?')+params):params;
+  $('#uScript').textContent="<script>(function(){var q=location.search.slice(1);if(!q)return;document.querySelectorAll('a[href*=\"pay.\"],a[href*=\"checkout\"]').forEach(function(a){a.href+=(a.href.indexOf('?')<0?'?':'&')+q})})();<\/script>";
+}
+$$('[data-src]').forEach(b=>b.addEventListener('click',()=>{$$('[data-src]').forEach(x=>x.setAttribute('aria-pressed',x===b));setPreset(b.dataset.src)}));
+['uBase',...UF.map(f=>'u_'+f)].forEach(id=>$('#'+id).addEventListener('input',buildUtm));
+function copyText(t,okMsg){try{navigator.clipboard.writeText(t).then(()=>toast(okMsg||'Copiado'),()=>toast('Não foi possível copiar. Selecione o texto e use Ctrl+C.'))}catch(err){toast('Não foi possível copiar. Selecione o texto e use Ctrl+C.')}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const el=$('#'+b.dataset.copy),t=el.matches('input')?el.value:el.textContent;copyText(t);if(b.dataset.done)markDone(b.dataset.done)});
+
+/* ---------- integrações ---------- */
+function renderInteg(){
+  $('#integ').innerHTML=Object.keys(FEES).map((p,i)=>{const last=LOG.find(l=>l.plat===p)||SALES.find(s=>s.plat===p);const t=last?(last.t||last.ts):null;const own=!!S.urls[p];
+    return'<div class="panel"><div class="ph"><h2>'+esc(p)+'</h2><small><span class="dot"></span>'+(FEES[p].custom?'Plataforma adicionada':'Recebendo vendas')+'</small></div>'+
+    '<div class="field"><label for="wh_'+i+'">URL do webhook</label></div><div class="out"><input class="urlin" id="wh_'+i+'" data-url="'+esc(p)+'" type="url" value="'+esc(urlOf(p))+'"><button class="btn" type="button" data-copy="wh_'+i+'">Copiar</button></div>'+
+    '<p class="note" id="whm_'+i+'">'+(own?'URL personalizada.':'URL gerada pelo painel. Troque se for usar outra.')+' Último evento: '+(t?t.toLocaleString('pt-BR'):'nenhum')+'</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-test="'+esc(p)+'">Enviar venda de teste</button>'+(own?'<button class="btn ghost" type="button" data-reseturl="'+esc(p)+'">Voltar para a URL gerada</button>':'')+(FEES[p].custom?'<button class="btn danger" type="button" data-del="'+esc(p)+'">Remover</button>':'')+'</div></div>'}).join('');
+  $('#log').innerHTML=LOG.slice(0,40).map(l=>'<div><span>'+esc(l.plat)+': '+esc(l.msg)+'</span><span class="note">'+l.t.toLocaleTimeString('pt-BR')+'</span></div>').join('')||'<p class="note">Nenhum evento ainda.</p>';
+}
+$('#integ').addEventListener('change',e=>{const inp=e.target.closest('[data-url]');if(!inp)return;const p=inp.dataset.url,v=inp.value.trim(),m=$('#whm_'+inp.id.slice(3));
+  if(!v){delete S.urls[p];save();renderInteg();toast('URL de '+p+' voltou para a gerada');return}
+  if(!okUrl(v)){m.textContent='Essa URL não é válida. Use um endereço que comece com https://';m.style.color='var(--neg)';return}
+  S.urls[p]=v;save();renderInteg();toast('URL do webhook de '+p+' salva')});
+$('#integ').addEventListener('click',e=>{
+  const t=e.target.closest('[data-test]');if(t){simulate(t.dataset.test);markDone('webhook');return}
+  const r=e.target.closest('[data-reseturl]');if(r){delete S.urls[r.dataset.reseturl];save();renderInteg();return}
+  const d=e.target.closest('[data-del]');if(d){const p=d.dataset.del;S.custom=S.custom.filter(c=>c.name!==p);delete S.urls[p];save();
+    PRODUCTS=PRODUCTS.filter(x=>x.plat!==p);SALES=SALES.filter(x=>x.plat!==p);if(F.plat===p)F.plat='all';applyCustom();fillFilters();renderAjustes();renderAll();toast(p+' removida')}});
+$('#platForm').addEventListener('submit',e=>{e.preventDefault();const m=$('#pMsg');m.style.color='';
+  const name=$('#pName').value.trim().replace(/\s+/g,' '),url=$('#pUrl').value.trim(),fee=parseFloat($('#pFee').value),fix=parseFloat($('#pFix').value),price=parseFloat($('#pPrice').value);
+  const bad=(t,f)=>{m.textContent=t;m.style.color='var(--neg)';if(f)$(f).focus()};
+  if(!name)return bad('Digite o nome da plataforma.','#pName');
+  if(Object.keys(FEES).some(k=>k.toLowerCase()===name.toLowerCase()))return bad(name+' já está na lista. Edite a URL no cartão dela.');
+  if(url&&!okUrl(url))return bad('Essa URL não é válida. Use um endereço que comece com https://','#pUrl');
+  S.custom.push({id:uid(),name,p:isNaN(fee)?0:fee,f:isNaN(fix)?0:fix,price:isNaN(price)?47:price});if(url)S.urls[name]=url;save();
+  applyCustom();fillFilters();renderAjustes();renderAll();e.target.reset();$('#pFee').value=9.9;$('#pFix').value=1;$('#pPrice').value=47;
+  m.textContent=name+' adicionada. Ela já aparece nos filtros e pode receber vendas de teste.';toast('Plataforma adicionada: '+name)});
+
+/* ---------- simulação ---------- */
+function simulate(plat){
+  const prods=PRODUCTS.filter(p=>!plat||p.plat===plat),camps=CAMPS.filter(c=>isOn(c)&&prods.some(p=>p.id===c.p));
+  const c=camps[Math.floor(Math.random()*camps.length)];const p=c?PRODUCTS.find(x=>x.id===c.p):prods[0];if(!p){toast('Nenhum produto nessa plataforma.');return}
+  const m=Math.random()<.6?'Pix':'Cartão';
+  const s=mkSale(new Date(),p,m,m==='Pix'?'pendente':'aprovada',p.price,c?c.id:null,c?Math.floor(Math.random()*ADS.length):null,PLACES[Math.floor(Math.random()*PLACES.length)]);
+  SALES.unshift(s);LOG.unshift({t:new Date(),plat:p.plat,msg:'Venda '+s.st+' — '+brl(s.gross)});
+  if(s.st==='aprovada')ding();
+  toast((s.st==='pendente'?'Pix gerado: ':'Venda aprovada: ')+brl(s.gross)+' — '+p.name);renderAll();runRules(false);
+  if(s.st==='pendente')setTimeout(()=>{s.st='aprovada';LOG.unshift({t:new Date(),plat:p.plat,msg:'Venda aprovada — '+brl(s.gross)});ding();toast('Pix pago: '+brl(s.gross)+' — '+p.name);renderAll()},4000);
+}
+$('#simBtn').addEventListener('click',()=>simulate());
+
+/* ---------- ajustes ---------- */
+function renderAjustes(){
+  $('#sTax').value=S.tax;$('#sGoal').value=S.goal;
+  $('#prodCosts').innerHTML=PRODUCTS.map(p=>'<div class="r" style="align-items:center"><span>'+esc(p.name)+' <span class="note">'+esc(p.plat)+', '+brl(p.price)+'</span></span><input class="inl" type="number" min="0" step="0.01" data-pc="'+esc(p.id)+'" value="'+(+(S.prodCost[p.id]||0))+'" aria-label="Custo por venda de '+esc(p.name)+'" style="width:120px;text-align:right"></div>').join('');
+  $('#opCosts').innerHTML=S.opCosts.map(o=>'<div class="r" style="align-items:center"><span>'+esc(o.name)+'</span><span class="num">'+brl(+o.v)+'/mês <button class="btn danger sm" type="button" data-opdel="'+esc(o.id)+'">Remover</button></span></div>').join('')+
+    '<div class="r"><span><b>Total</b> <span class="note">'+brl(opDaily())+' por dia</span></span><span class="num"><b>'+brl(opDaily()*30)+'/mês</b></span></div>';
+  $('#dashList').innerHTML='<div class="r"><span>Visão geral <span class="note">todos os filtros</span></span><span></span></div>'+S.dashboards.map(d=>'<div class="r" style="align-items:center"><span>'+esc(d.name)+' <span class="note">'+esc(dashDesc(d))+'</span></span><button class="btn danger sm" type="button" data-dashdel="'+esc(d.id)+'">Excluir</button></div>').join('');
+  $('#fees').innerHTML=Object.entries(FEES).map(([k,v])=>'<div class="r"><span>'+esc(k)+'</span><span class="num">'+pct(v.p)+' + '+brl(v.f)+' por venda</span></div>').join('')+'<p class="note">Kiwify, Hotmart e Eduzz com valores aproximados, só para o exemplo. Confira as taxas do seu plano.</p>';
+}
+const dashDesc=d=>[d.plat==='all'?'todas as plataformas':d.plat,d.prod==='all'?'todos os produtos':((PRODUCTS.find(p=>p.id===d.prod)||{}).name||'produto removido'),d.acct==='all'?'todas as contas':ACCTS[+d.acct]].join(', ');
+$('#sTax').addEventListener('input',e=>{const v=parseFloat(e.target.value);S.tax=isNaN(v)?0:v;save();markDone('tax');renderAll()});
+$('#sGoal').addEventListener('input',e=>{const v=parseFloat(e.target.value);S.goal=isNaN(v)?0:v;save();renderResumo()});
+$('#prodCosts').addEventListener('input',e=>{const i=e.target.closest('[data-pc]');if(!i)return;const v=parseFloat(i.value);S.prodCost[i.dataset.pc]=isNaN(v)?0:v;save();markDone('tax');renderAll()});
+$('#opForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#opName').value.trim(),v=parseFloat($('#opVal').value);if(!n||isNaN(v)){toast('Preencha o nome e o valor por mês.');return}
+  S.opCosts.push({id:uid(),name:n,v});save();e.target.reset();renderAjustes();renderAll();toast('Custo adicionado: '+n)});
+$('#opCosts').addEventListener('click',e=>{const b=e.target.closest('[data-opdel]');if(!b)return;S.opCosts=S.opCosts.filter(o=>o.id!==b.dataset.opdel);save();renderAjustes();renderAll()});
+$('#dashForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#dashName').value.trim();if(!n){toast('Dê um nome ao painel.');$('#dashName').focus();return}
+  const d={id:uid(),name:n,plat:F.plat,prod:F.prod,acct:F.acct};S.dashboards.push(d);S.dash=d.id;save();e.target.reset();fillDash();renderAjustes();toast('Painel salvo: '+n)});
+$('#dashList').addEventListener('click',e=>{const b=e.target.closest('[data-dashdel]');if(!b)return;S.dashboards=S.dashboards.filter(d=>d.id!==b.dataset.dashdel);if(S.dash===b.dataset.dashdel)S.dash='';save();fillDash();renderAjustes()});
+$('#resetBtn').addEventListener('click',()=>{S.seed=Math.floor(Math.random()*1e6);save();gen();fillFilters();renderAll();toast('Novos dados de exemplo gerados')});
+function fillDash(){$('#dashSel').innerHTML='<option value="">Visão geral</option>'+S.dashboards.map(d=>'<option value="'+esc(d.id)+'"'+(S.dash===d.id?' selected':'')+'>'+esc(d.name)+'</option>').join('')}
+$('#dashSel').addEventListener('change',e=>{S.dash=e.target.value;save();const d=S.dashboards.find(x=>x.id===S.dash);
+  if(d){F.plat=d.plat;F.prod=d.prod;F.acct=d.acct}else{F.plat='all';F.prod='all';F.acct='all'}store.set('f',F);fillFilters();renderAll();toast('Painel: '+(d?d.name:'Visão geral'))});
+
+/* ---------- primeiros passos ---------- */
+const ONB=[['tax','#ajustes','Custos e impostos','Informe o imposto e o custo de cada produto.'],['webhook','#integracoes','Integração','Cole a URL do webhook na plataforma e envie uma venda de teste.'],['utm','#links','Parâmetros UTM','Copie os parâmetros e cole nos anúncios.'],['script','#links','Script da página','Copie o script e cole na página de vendas.'],['rule','#regras','Regra automática','Ligue uma regra, por exemplo pausar se o CPA passar do limite.']];
+function renderOnb(){
+  const n=ONB.filter(o=>S.done[o[0]]).length;
+  $('#onbCount').textContent=n+' de '+ONB.length+' concluídos';
+  $('#onbTopics').innerHTML=ONB.map((o,i)=>'<a href="'+o[1]+'" class="'+(S.done[o[0]]?'done':'')+'"><b>'+(i+1)+'. '+o[2]+(S.done[o[0]]?'<span class="ck">✓ feito</span>':'')+'</b>'+o[3]+'</a>').join('');
+  $('#onbBand').innerHTML=(n<ONB.length&&!S.onbHide)?'<div class="banner"><b>Configuração inicial: '+n+' de '+ONB.length+'</b><div class="meter"><b style="width:'+(n/ONB.length*100)+'%"></b></div><a class="btn sm" href="#ajuda">Continuar</a><button class="btn ghost sm" type="button" id="onbHide">Ocultar</button></div>':'';
+  $('#onbBand').style.display=$('#onbBand').innerHTML?'':'none';
+}
+$('#onbBand').addEventListener('click',e=>{if(e.target.id==='onbHide'){S.onbHide=true;save();renderOnb()}});
+
+/* ---------- ajuda contextual e aparência ---------- */
+const HELP={
+  resumo:['Resumo','<p>Mostra se você está ganhando ou perdendo dinheiro no período escolhido no topo.</p><h3>Como ler</h3><ol><li>O título diz o lucro (ou prejuízo) e o ROAS.</li><li>Cada quadro compara com o período anterior: verde melhorou, vermelho piorou.</li><li>No gráfico, a barra colorida é o faturamento, a cinza é o gasto, e a bolinha é o lucro do dia. Passe o mouse para ver os valores.</li><li>“Para onde foi o dinheiro” mostra quanto do faturamento foi para anúncios, taxas, impostos e custos.</li></ol><h3>Dica</h3><p>Use “Copiar resumo para WhatsApp” para mandar os números do dia para o seu sócio ou cliente.</p>'],
+  campanhas:['Campanhas','<p>Uma linha por campanha, com gasto, vendas e lucro lado a lado.</p><ol><li>Escolha o nível: Campanhas, Conjuntos ou Anúncios.</li><li>Clique no nome de uma coluna para ordenar. Comece por Lucro.</li><li>O botão verde pausa ou ativa a campanha.</li><li>Use − e + para mudar o orçamento diário em 20%.</li><li>“Duplicar” cria uma cópia pausada, para testar com outro orçamento ou público.</li><li>“Copiar tabela” leva os números para o Excel.</li></ol><h3>Dica</h3><p>Compare o CPA com o quanto sobra de cada venda. Se o CPA for maior, a campanha dá prejuízo.</p>'],
+  vendas:['Vendas','<p>Todos os pedidos do período, com a campanha, o conjunto e o anúncio de onde vieram.</p><ol><li>Filtre por status: aprovadas, pendentes, reembolsadas ou recusadas.</li><li>Busque por produto ou campanha.</li><li>“Sem rastreio” quer dizer que a venda chegou sem UTM.</li><li>Para trazer vendas de uma planilha, use “Importar suas vendas (CSV)”.</li></ol>'],
+  produtos:['Produtos','<p>Ranking dos seus produtos pelo lucro no período.</p><p>O lucro do produto desconta a taxa da plataforma, o gasto das campanhas daquele produto, o imposto e o custo do produto. Informe o custo em Custos e impostos.</p>'],
+  regras:['Regras automáticas','<p>Regras fazem o painel agir sozinho quando um número passa do limite.</p><ol><li>Clique em Nova regra.</li><li>Escolha a métrica, o período, a comparação e o valor. Exemplo: Se CPA hoje for maior que 45.</li><li>Escolha a ação: pausar, ativar, aumentar ou diminuir o orçamento, ou só avisar.</li><li>Ligue o botão da regra.</li></ol><p>As regras rodam a cada minuto enquanto a página está aberta e agem no máximo uma vez por dia em cada campanha.</p>'],
+  links:['Links UTM','<p>As UTMs são etiquetas no link do anúncio. Sem elas o painel não sabe de qual anúncio veio a venda.</p><ol><li>Escolha Meta, Google ou TikTok.</li><li>Copie os parâmetros e cole no campo “Parâmetros de URL” do anúncio (no Meta fica em Rastreamento).</li><li>Copie o script e cole no rodapé da sua página de vendas.</li></ol>'],
+  integracoes:['Integrações','<p>O webhook é o aviso que a plataforma de vendas manda para o painel a cada venda.</p><ol><li>Copie a URL do cartão da sua plataforma.</li><li>Na plataforma, procure Webhook, Notificações ou Integrações e cole a URL.</li><li>Marque os eventos de venda aprovada, pendente, recusada e reembolso.</li><li>Clique em Enviar venda de teste e veja se ela aparece em Eventos recebidos.</li></ol><p>Vende em outra plataforma? Use “Adicionar outra plataforma”.</p>'],
+  ajustes:['Custos e impostos','<p>Deixe o lucro do painel igual ao lucro de verdade.</p><ol><li>Informe o imposto (pergunte ao seu contador).</li><li>Informe o custo de cada produto por venda, se houver.</li><li>Cadastre custos fixos do mês, como ferramentas e equipe.</li><li>Salve painéis para separar produtos ou clientes.</li></ol>'],
+  ajuda:['Ajuda','<p>Siga os primeiros passos desta tela, na ordem. Cada cartão leva à tela certa e fica verde quando você termina.</p>']};
+const drawer=$('#drawer');let lastFocus=null;
+function openDrawer(kind){
+  lastFocus=document.activeElement;
+  if(kind==='help'){const v=cur(),h=HELP[v]||HELP.ajuda;$('#drawerTitle').textContent='Ajuda: '+h[0];
+    $('#drawerBody').innerHTML=h[1]+'<h3>Quer o passo a passo completo?</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="guia-rastro.pdf" target="_blank" rel="noopener">Abrir o guia em PDF</a><a class="btn ghost" href="#ajuda" data-close>Primeiros passos</a></div>'}
+  else{$('#drawerTitle').textContent='Aparência';const u=S.ui;
+    $('#drawerBody').innerHTML='<h3 style="margin-top:0">Tamanho da letra</h3><div class="opts">'+FONTS.map(f=>'<button type="button" data-font="'+f[0]+'" aria-pressed="'+(u.font===f[0])+'" style="font-size:'+(15*f[0])+'px">'+f[1]+'</button>').join('')+'</div>'+
+      '<h3>Tema</h3><div class="opts">'+[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(t=>'<button type="button" data-theme-opt="'+t[0]+'" aria-pressed="'+(u.theme===t[0])+'">'+t[1]+'</button>').join('')+'</div>'+
+      '<h3>Cor de destaque</h3><div class="opts">'+Object.entries(ACC).map(([k,a])=>'<button type="button" data-acc="'+k+'" aria-pressed="'+(u.accent===k)+'"><span class="swatch" style="background:'+a[1]+'"></span>'+a[0]+'</button>').join('')+'</div>'+
+      '<h3>Acessibilidade</h3><label class="chk"><button class="sw" role="switch" type="button" data-tg="contrast" aria-checked="'+!!u.contrast+'"></button>Alto contraste (textos e linhas mais fortes)</label>'+
+      '<label class="chk"><button class="sw" role="switch" type="button" data-tg="sound" aria-checked="'+!!u.sound+'"></button>Tocar um som a cada venda aprovada</label>'+
+      '<p class="note">As escolhas ficam salvas neste navegador.</p><button class="btn ghost" type="button" data-uireset>Voltar ao padrão</button>'}
+  drawer.classList.add('on');$('#drawerX').focus();
+}
+function closeDrawer(){drawer.classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('#fab').addEventListener('click',()=>openDrawer('help'));
+$('#lookBtn').addEventListener('click',()=>openDrawer('look'));
+$('#drawerX').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('on'))closeDrawer()});
+$('#drawerBody').addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;
+  if(t.hasAttribute('data-close')){drawer.classList.remove('on');return}
+  if(t.dataset.font)S.ui.font=+t.dataset.font;
+  else if(t.dataset.themeOpt)S.ui.theme=t.dataset.themeOpt;
+  else if(t.dataset.acc)S.ui.accent=t.dataset.acc;
+  else if(t.dataset.tg){S.ui[t.dataset.tg]=!S.ui[t.dataset.tg];if(t.dataset.tg==='sound'&&S.ui.sound)ding()}
+  else if(t.hasAttribute('data-uireset'))S.ui=Object.assign({},DEF.ui);
+  else return;
+  save();applyUI();openDrawer('look');
+});
+
+/* ---------- termos explicados ---------- */
+const TERMS={lucro:['Lucro','O que sobra depois de pagar anúncios, taxas da plataforma, impostos e custos.'],liquido:['Dinheiro que entrou (faturamento líquido)','O valor das vendas aprovadas menos a taxa que a plataforma de vendas cobra. É o que cai na sua conta.'],
+  roas:['Retorno do anúncio (ROAS)','Quanto voltou para cada R$ 1 gasto em anúncio. Acima de 1 você recuperou o gasto com anúncio; para ter lucro precisa sobrar também para impostos e custos.'],
+  cpa:['Custo por venda (CPA)','Gasto com anúncios dividido pelo número de vendas. Se for maior do que sobra de cada venda, a campanha dá prejuízo.'],
+  situacao:['Situação','Comparamos o custo de cada venda com o limite do seu produto (o que sobra de cada venda depois de taxas, impostos e custos). Verde: lucro. Amarelo: no limite. Vermelho: prejuízo.'],
+  webhook:['Webhook','Um endereço para onde a plataforma de vendas manda um aviso a cada venda. É assim que o painel fica sabendo das vendas.'],
+  utm:['UTM','Etiquetas no final do link do anúncio que dizem de qual campanha, conjunto e anúncio a pessoa veio.'],
+  limite:['Limite por venda','O máximo que você pode gastar em anúncio para fazer uma venda sem ter prejuízo.']};
+const term=k=>'<button type="button" class="term" data-term="'+k+'" aria-label="O que é '+TERMS[k][0]+'?">?</button>';
+const pop=$('#pop');
+document.addEventListener('click',e=>{const t=e.target.closest('.term');if(!t){pop.style.display='none';return}
+  e.preventDefault();e.stopPropagation();const d=TERMS[t.dataset.term];pop.innerHTML='<b>'+esc(d[0])+'</b>'+esc(d[1]);pop.style.display='block';
+  const r=t.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(window.innerWidth-pw-8,Math.max(8,r.left-pw/2+10)),y=r.bottom+8;if(y+ph>window.innerHeight-8)y=r.top-ph-8;pop.style.left=x+'px';pop.style.top=y+'px'},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.style.display='none'});
+
+/* ---------- modo e cor ---------- */
+function setMode(m){S.mode=m;save();document.body.classList.toggle('simple',m==='simples');$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));renderAll();route()}
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.mode);toast(b.dataset.mode==='simples'?'Modo simples: só o essencial, com explicações.':'Modo avançado: todas as métricas e ferramentas.')}));
+const swatches=()=>Object.entries(ACC).map(([k,a])=>'<button type="button" class="swbtn" data-sw-acc="'+k+'" aria-pressed="'+(S.ui.accent===k)+'" aria-label="Cor '+a[0]+'" title="'+a[0]+'" style="background:'+a[1]+'"></button>').join('');
+function renderSw(){$('#sideSw').innerHTML=swatches();const w=$('#welcomeSw');if(w)w.innerHTML=swatches()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sw-acc]');if(!b)return;S.ui.accent=b.dataset.swAcc;save();applyUI();renderSw();if(drawer.classList.contains('on')&&$('#drawerTitle').textContent==='Aparência')openDrawer('look')});
+
+/* ---------- boas-vindas (primeiro acesso) ---------- */
+let wMode=S.mode;
+function openWelcome(){
+  $('#welcomeBody').innerHTML='<h2 id="wTitle" style="font-size:2rem">Bem-vindo ao Rastro</h2><p class="lead">Aqui você descobre quais anúncios estão dando lucro. Antes de começar, escolha como prefere usar o painel. Dá para mudar depois, no topo da tela.</p>'+
+    '<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><button type="button" class="card big" data-wmode="simples" aria-pressed="'+(wMode==='simples')+'"><b>Estou começando<span class="tag">recomendado</span></b><span>Modo simples, com explicações em cada número e uma configuração guiada, etapa por etapa.</span></button>'+
+    '<button type="button" class="card big" data-wmode="avancado" aria-pressed="'+(wMode==='avancado')+'"><b>Já tenho experiência</b><span>Modo avançado, com todas as métricas, filtros, regras e ferramentas.</span></button></div>'+
+    '<h3 style="margin:22px 0 8px">Cor da plataforma</h3><div class="swrow" id="welcomeSw"></div>'+
+    '<h3 style="margin:18px 0 8px">Tema</h3><div class="opts">'+[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(t=>'<button type="button" data-wtheme="'+t[0]+'" aria-pressed="'+(S.ui.theme===t[0])+'">'+t[1]+'</button>').join('')+'</div>'+
+    '<h3 style="margin:18px 0 8px">Tamanho da letra</h3><div class="opts">'+FONTS.map(f=>'<button type="button" data-wfont="'+f[0]+'" aria-pressed="'+(S.ui.font===f[0])+'" style="font-size:'+(15*f[0])+'px">'+f[1]+'</button>').join('')+'</div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:26px"><button class="btn" type="button" id="wGo" style="min-height:50px;font-size:1.05rem">'+(wMode==='simples'?'Começar configuração guiada':'Ir para o painel')+'</button>'+(wMode==='simples'?'<button class="btn ghost" type="button" id="wSkip">Explorar o painel primeiro</button>':'')+'</div>';
+  renderSw();setInert(true);$('#welcome').classList.add('on');setTimeout(()=>{const b=$('#welcomeBody [aria-pressed=true]');if(b)b.focus()},30);
+}
+$('#welcomeBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.wmode){wMode=t.dataset.wmode;openWelcome();return}
+  if(t.dataset.wtheme){S.ui.theme=t.dataset.wtheme;save();applyUI();openWelcome();return}
+  if(t.dataset.wfont){S.ui.font=+t.dataset.wfont;save();applyUI();openWelcome();return}
+  if(t.id==='wGo'||t.id==='wSkip'){S.seen=true;$('#welcome').classList.remove('on');setInert(false);setMode(wMode);if(t.id==='wGo'&&wMode==='simples')openWiz()}});
+
+/* ---------- configuração guiada ---------- */
+const WD=()=>S.wiz.d;
+const pnum=v=>{v=String(v==null?'':v).trim().replace(/^R\$\s*/,'');if(!v)return NaN;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v)};
+const PLAT_HELP={Kiwify:'Na Kiwify, a opção costuma ficar em Apps, depois Webhooks. Clique em criar um novo webhook.',Hotmart:'Na Hotmart, a opção costuma ficar em Ferramentas, depois Webhook. Clique para cadastrar uma nova configuração.',Eduzz:'Na Eduzz, procure no menu por Webhook ou Integrações e cadastre uma nova URL de notificação.',outra:'Na sua plataforma, procure no menu por Webhook, Notificações, Postback ou Integrações e cadastre uma nova URL.'};
+const platName=()=>WD().plat==='outra'?(WD().platName||'').trim():WD().plat;
+const netOf=(price,plat)=>{const f=FEES[plat]||(WD().plat==='outra'?{p:(pnum(WD().fee)||0)/100,f:pnum(WD().fix)||0}:{p:.09,f:1});return price*(1-f.p)-f.f};
+const wizTax=()=>{const r=WD().regime;return r==='mei'?0:r==='outro'?pnum(WD().tax):6};
+const wizBE=()=>{const pr=pnum(WD().price);return netOf(pr,platName())-pr*wizTax()/100-(pnum(WD().cost)||0)};
+const isUrl=u=>/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/[^\s]*)?$/i.test(u);
+const metaParams=()=>'utm_source=FB&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}';
+const SCRIPT="<script>(function(){var q=location.search.slice(1);if(!q)return;document.querySelectorAll('a[href*=\"pay.\"],a[href*=\"checkout\"]').forEach(function(a){a.href+=(a.href.indexOf('?')<0?'?':'&')+q})})();<\/script>";
+function checkParams(v){
+  v=(v||'').trim();if(!v)return'Cole aqui o texto que você colou no anúncio.';
+  if(/https?:\/\//i.test(v))return'Você colou o link inteiro. No campo “Parâmetros de URL” vai só o texto que começa com utm_source.';
+  if(v[0]==='?')return'Tire o ponto de interrogação do começo. O texto deve começar com utm_source.';
+  if(/\s/.test(v))return'Há espaços no texto. Copie de novo pelo botão Copiar, sem digitar nada.';
+  if(/[“”‘’]/.test(v))return'Há aspas especiais no texto. Copie de novo pelo botão Copiar.';
+  for(const k of ['utm_source','utm_campaign','utm_medium','utm_content'])if(!v.includes(k+'='))return'Está faltando “'+k+'”. Copie o texto completo de novo.';
+  if(!/\{\{campaign\.name\}\}/.test(v)||!/\{\{ad\.name\}\}/.test(v))return'As chaves {{ }} foram apagadas ou alteradas. Elas precisam ficar exatamente como estão: é o Facebook que troca pelo nome real.';
+  return'';
+}
+const WSTEPS=[
+ {id:'prod',t:'Seu produto',
+  html:()=>{const d=WD();return'<h2 id="wizTitle">Qual produto você vai anunciar?</h2><p class="lead">Com o preço e a plataforma, o painel calcula quanto sobra de cada venda.</p>'+
+   fld('w_prodName','Nome do produto','prodName','text','Ex.: Curso de Bolos no Pote')+fld('w_price','Preço de venda (R$)','price','text','Ex.: 97 ou 97,90','decimal')+
+   '<div class="field"><label id="l_plat">Onde você vende?</label></div><div class="cards" role="group" aria-labelledby="l_plat" aria-describedby="e_plat">'+['Kiwify','Hotmart','Eduzz','outra'].map(k=>'<button type="button" class="card" data-wplat="'+k+'" aria-pressed="'+(d.plat===k)+'"><b>'+(k==='outra'?'Outra':k)+'</b><span>'+(k==='outra'?'Braip, Monetizze, Ticto…':'Taxa de cerca de '+pct(FEES[k].p))+'</span></button>').join('')+'</div><div class="err" id="e_plat" aria-live="polite"></div>'+
+   (d.plat==='outra'?'<div class="form">'+fld('w_platName','Nome da plataforma','platName','text','Ex.: Braip')+fld('w_fee','Taxa da plataforma (%)','fee','text','Ex.: 9,9','decimal')+fld('w_fix','Taxa fixa por venda (R$)','fix','text','Ex.: 1','decimal')+'</div>':'')+
+   '<div class="calc" id="calcBox"></div>'},
+  calc:()=>{const pr=pnum(WD().price);return isFinite(pr)&&pr>0&&WD().plat?'Cada venda deixa cerca de <span class="big">'+brl(netOf(pr,platName()))+'</span> na sua conta, depois da taxa da plataforma.':'Preencha o preço e a plataforma para ver quanto sobra de cada venda.'},
+  check:()=>{const d=WD(),e={};if(!d.prodName||d.prodName.trim().length<3)e.w_prodName='Digite o nome do produto (pelo menos 3 letras).';
+   const pr=pnum(d.price);if(!isFinite(pr)||pr<1||pr>100000)e.w_price='Digite o preço em reais, só números. Ex.: 37 ou 97,90.';
+   if(!d.plat)e.plat='Escolha onde você vende.';
+   if(d.plat==='outra'){if(!d.platName||d.platName.trim().length<2)e.w_platName='Digite o nome da plataforma.';const f=pnum(d.fee);if(!isFinite(f)||f<0||f>50)e.w_fee='Digite a taxa entre 0 e 50. Ex.: 9,9.';const x=pnum(d.fix);if(d.fix&&(!isFinite(x)||x<0))e.w_fix='Digite um valor em reais, ou deixe 0.'}
+   if(!Object.keys(e).length&&netOf(pr,platName())<=0)e.w_price='Com esse preço a taxa da plataforma é maior que a venda. Confira o valor.';return e},
+  next:()=>{const d=WD(),pn=platName();
+   if(d.plat==='outra'&&!S.custom.some(c=>c.name.toLowerCase()===pn.toLowerCase()))S.custom.push({id:uid(),name:pn,p:pnum(d.fee)||0,f:pnum(d.fix)||0,price:pnum(d.price)});
+   const prod={id:'u_prod',name:d.prodName.trim(),price:pnum(d.price),plat:pn};const i=S.userProds.findIndex(p=>p.id==='u_prod');if(i>=0)S.userProds[i]=prod;else S.userProds.push(prod);
+   const P=PRODUCTS.findIndex(p=>p.id==='u_prod');if(P>=0)PRODUCTS[P]=Object.assign({},prod);else PRODUCTS.push(Object.assign({},prod));applyCustom();fillFilters();renderAjustes()}},
+ {id:'cost',t:'Impostos e custos',
+  html:()=>{const d=WD();return'<h2 id="wizTitle">Impostos e custos de cada venda</h2><p class="lead">Com isso o painel descobre o <b>limite por venda</b>'+term('limite')+': o máximo que você pode gastar em anúncio para vender uma vez sem ter prejuízo.</p>'+
+   '<div class="field"><label id="l_regime">Como sua empresa paga imposto?</label></div><div class="cards" role="group" aria-labelledby="l_regime" aria-describedby="e_regime">'+[['mei','Sou MEI','Paga uma taxa fixa por mês. Aqui fica 0%.'],['simples','Simples Nacional','Usamos 6%. Confirme com o seu contador.'],['naosei','Não sei','Usamos 6% por segurança. Pergunte ao contador depois.'],['outro','Outro valor','Digite a porcentagem que você paga.']].map(r=>'<button type="button" class="card" data-wreg="'+r[0]+'" aria-pressed="'+(d.regime===r[0])+'"><b>'+r[1]+'</b><span>'+r[2]+'</span></button>').join('')+'</div><div class="err" id="e_regime" aria-live="polite"></div>'+
+   (d.regime==='outro'?fld('w_tax','Imposto sobre o faturamento (%)','tax','text','Ex.: 11,33','decimal'):'')+
+   fld('w_cost','Custo por venda (R$)','cost','text','Entrega, brinde, coprodutor. Se não tiver, deixe 0.','decimal')+'<div class="calc" id="calcBox"></div>'},
+  calc:()=>{const be=wizBE();return isFinite(be)?(be>0?'Seu limite por venda é <span class="big">'+brl(be)+'</span><br>Se cada venda custar mais do que isso em anúncio, você perde dinheiro.':'<span class="down">Com esses valores cada venda dá prejuízo antes mesmo do anúncio. Revise o preço, o imposto ou o custo.</span>'):'Escolha o regime de imposto para ver o seu limite por venda.'},
+  check:()=>{const d=WD(),e={};if(!d.regime)e.regime='Escolha uma opção. Se não souber, clique em “Não sei”.';
+   if(d.regime==='outro'){const t=pnum(d.tax);if(!isFinite(t)||t<0||t>50)e.w_tax='Digite um número entre 0 e 50. Ex.: 6.'}
+   const c=d.cost===''||d.cost==null?0:pnum(d.cost);if(!isFinite(c)||c<0)e.w_cost='Digite um valor em reais, ou 0.';
+   if(!Object.keys(e).length&&!(wizBE()>0))e.w_cost='Cada venda dá prejuízo antes do anúncio. Revise o custo ou volte e confira o preço.';return e},
+  next:()=>{S.tax=wizTax();S.prodCost.u_prod=pnum(WD().cost)||0;markDone('tax')}},
+ {id:'hook',t:'Conectar a plataforma',skip:true,
+  html:()=>{const d=WD(),pn=platName(),k=['Kiwify','Hotmart','Eduzz'].includes(pn)?pn:'outra';return'<h2 id="wizTitle">Conecte a '+esc(pn)+' ao painel</h2><p class="lead">Assim a '+esc(pn)+' avisa o painel a cada venda. Isso se chama webhook'+term('webhook')+'. Você faz uma vez só.</p>'+
+   '<div class="out"><code id="w_url">'+esc(urlOf(pn))+'</code><button class="btn" type="button" data-copy="w_url">Copiar endereço</button></div>'+
+   '<ol class="steps"><li>Clique em <b>Copiar endereço</b>.</li><li>'+PLAT_HELP[k]+'</li><li>Cole o endereço no campo de URL.</li><li>Marque os eventos: <b>compra aprovada</b>, <b>Pix ou boleto gerado</b>, <b>compra recusada</b> e <b>reembolso</b>.</li><li>Salve e volte aqui.</li></ol>'+
+   '<label class="chkline"><input type="checkbox" id="w_pasted" '+(d.pasted?'checked':'')+'> Já colei o endereço na '+esc(pn)+' e salvei</label>'+
+   '<div class="testbox'+(S.wiz.st.hook==='ok'?' ok':'')+'" id="hookTest">'+(S.wiz.st.hook==='ok'?'<span class="okmsg">Conexão confirmada. Recebemos o aviso de teste.</span>':'<button class="btn" type="button" id="w_test" '+(d.pasted?'':'disabled')+'>Testar conexão</button><span class="note">'+(d.pasted?'Clique para conferir se a ligação funcionou.':'Marque a caixa acima para liberar o teste.')+'</span>')+'</div><div class="err" id="e_hook" aria-live="polite"></div>'},
+  check:()=>S.wiz.st.hook==='ok'?{}:{hook:WD().pasted?'Clique em Testar conexão para conferir antes de seguir.':'Siga os passos e marque a caixa “Já colei o endereço”.'},
+  next:()=>markDone('webhook')},
+ {id:'camp',t:'Sua campanha',
+  html:()=>{const d=WD();return'<h2 id="wizTitle">Cadastre a campanha do Facebook</h2><p class="lead">Use o mesmo nome que está no Gerenciador de Anúncios. O painel cria a campanha aqui e começa a acompanhar.</p>'+
+   fld('w_campName','Nome da campanha','campName','text','Ex.: [CBO] '+(d.prodName||'Produto')+' | Público frio')+'<button class="btn ghost sm" type="button" id="w_suggest" style="margin:-2px 0 10px">Sugerir um nome</button>'+
+   '<div class="form">'+fld('w_bud','Orçamento por dia (R$)','bud','text','Ex.: 50','decimal')+'<div class="field"><label for="w_acct">Conta de anúncio</label><select id="w_acct" data-w="acct">'+ACCTS.map((a,i)=>'<option value="'+i+'"'+(String(d.acct||0)===String(i)?' selected':'')+'>'+a+'</option>').join('')+'</select></div></div>'+
+   fld('w_page','Link da página de vendas','page','url','Copie da barra de endereço do navegador. Ex.: https://seusite.com.br/curso')+'<div class="calc" id="calcBox"></div>'},
+  calc:()=>{const b=pnum(WD().bud),be=wizBE();return isFinite(b)&&b>0&&be>0?'Com '+brl0(b)+' por dia, para não ter prejuízo a campanha precisa fazer pelo menos <b>'+Math.max(1,Math.ceil(b/be))+' venda'+(Math.ceil(b/be)>1?'s':'')+' por dia</b>.':'Digite o orçamento para ver quantas vendas por dia a campanha precisa fazer.'},
+  check:()=>{const d=WD(),e={};const n=(d.campName||'').trim();if(n.length<4)e.w_campName='Digite o nome da campanha (pelo menos 4 letras).';
+   const b=pnum(d.bud);if(!isFinite(b)||b<1||b>100000)e.w_bud='Digite o orçamento por dia em reais. Ex.: 50.';
+   const u=(d.page||'').trim();if(!u)e.w_page='Cole o link da sua página de vendas.';else if(/\s/.test(u))e.w_page='O link não pode ter espaços.';else if(!/^https:\/\//i.test(u))e.w_page='O link precisa começar com https://';else if(/utm_|\{\{/.test(u))e.w_page='Use o link limpo, sem “utm_” nem chaves. O painel coloca as etiquetas sozinho na próxima etapa.';else if(!isUrl(u))e.w_page='Esse link não parece completo. Ex.: https://seusite.com.br/curso';
+   return e},
+  next:()=>{const d=WD(),id=S.wiz.campId||'u_c1';const c={id,name:d.campName.trim(),p:'u_prod',acct:+(d.acct||0),base:Math.round(pnum(d.bud))};
+   const i=S.userCamps.findIndex(x=>x.id===id);if(i>=0)S.userCamps[i]=c;else S.userCamps.push(c);S.budgets[id]=c.base;delete S.paused[id];
+   const ex=CAMPS.find(x=>x.id===id);if(ex)Object.assign(ex,c);else CAMPS.push(Object.assign({cpa:0,cpm:0,ctr:0,w:[1,1,1]},c,{user:true}));fillFilters()}},
+ {id:'ad',t:'Etiquetas no anúncio',skip:true,
+  html:()=>{const d=WD();return'<h2 id="wizTitle">Coloque as etiquetas no anúncio</h2><p class="lead">As etiquetas (UTM'+term('utm')+') dizem ao painel de qual anúncio veio cada venda. Copie e cole exatamente como está, sem mudar nada.</p>'+
+   '<div class="out"><code id="w_params">'+esc(metaParams())+'</code><button class="btn" type="button" data-copy="w_params" data-done="utm">Copiar etiquetas</button></div>'+
+   '<ol class="steps"><li>No Gerenciador de Anúncios, abra o <b>anúncio</b> (não a campanha).</li><li>Role a tela até a parte <b>Rastreamento</b>.</li><li>No campo <b>Parâmetros de URL</b>, cole o texto copiado.</li><li>Em <b>Site</b>, deixe o link da página: <code>'+esc(d.page||'')+'</code></li><li>Publique. Faça o mesmo em cada anúncio da campanha.</li></ol>'+
+   '<div class="mock" aria-hidden="true"><div class="cap">Exemplo de como fica o campo no anúncio</div><div class="lbl">Parâmetros de URL</div><div class="inp">'+esc(metaParams())+'</div></div>'+
+   fld('w_check','Confira: cole aqui o que você colou no anúncio','check','text','Vamos verificar se está tudo certo.')},
+  live:true,
+  check:()=>{const m=checkParams(WD().check);return m?{w_check:m}:{}},
+  next:()=>markDone('utm')},
+ {id:'page',t:'Página de vendas',skip:true,
+  html:()=>{const d=WD(),test=(d.page||'https://seusite.com.br')+((d.page||'').includes('?')?'&':'?')+'utm_source=teste';return'<h2 id="wizTitle">Instale o código na sua página</h2><p class="lead">Este código leva as etiquetas da página até o pagamento. Sem ele, as vendas chegam como “Sem rastreio”.</p>'+
+   '<div class="out"><code id="w_script">'+esc(SCRIPT)+'</code><button class="btn" type="button" data-copy="w_script" data-done="script">Copiar código</button></div>'+
+   '<div class="field" style="margin-top:12px"><label>Onde foi feita sua página?</label></div><div class="cards" role="group" aria-label="Ferramenta da página">'+[['wp','WordPress ou Elementor','Use um plugin de “inserir código no rodapé” e cole antes de </body>.'],['plat','Página da plataforma','Procure “scripts personalizados” ou “código no rodapé” nas configurações da página.'],['outro','Outra ferramenta','Procure a opção de adicionar código no rodapé. Se não achar, peça a quem fez a página.']].map(o=>'<button type="button" class="card" data-wpage="'+o[0]+'" aria-pressed="'+(d.pageTool===o[0])+'"><b>'+o[1]+'</b><span>'+esc(o[2])+'</span></button>').join('')+'</div>'+
+   '<h3 style="margin:18px 0 6px">Teste rápido</h3><ol class="steps"><li>Abra este link no navegador: <span class="out" style="display:inline-flex"><code id="w_testlink">'+esc(test)+'</code><button class="btn sm" type="button" data-copy="w_testlink">Copiar</button></span></li><li>Clique no botão de comprar da sua página.</li><li>Copie o endereço da página de pagamento que abriu e cole abaixo.</li></ol>'+
+   fld('w_checkout','Endereço da página de pagamento','checkout','url','Deve terminar com utm_source=teste')},
+  live:true,
+  check:()=>{const u=(WD().checkout||'').trim();if(!u)return{w_checkout:'Cole o endereço da página de pagamento para conferir.'};if(!/^https?:\/\//i.test(u))return{w_checkout:'Cole o endereço completo, começando com https://'};
+   if(!/utm_source=teste/.test(u))return{w_checkout:'O pagamento não recebeu a etiqueta. Confira se o código está salvo na página e se o botão leva ao checkout. Se precisar, peça ajuda a quem fez a página.'};return{}},
+  next:()=>markDone('script')},
+ {id:'rule',t:'Proteção automática',
+  html:()=>{const d=WD(),be=wizBE();if(d.r1v==null&&isFinite(be))d.r1v=Math.round(be*100)/100;if(d.r1on==null)d.r1on=true;if(d.r2v==null)d.r2v=2;
+   return'<h2 id="wizTitle">Proteja seu dinheiro automaticamente</h2><p class="lead">O painel pode pausar a campanha sozinho se as vendas ficarem caras demais. Já deixamos o valor calculado pelo seu limite por venda.</p>'+
+   '<div class="testbox"><button class="sw" role="switch" type="button" data-wsw="r1on" aria-checked="'+!!d.r1on+'" aria-label="Ligar proteção"></button><div style="flex:1 1 260px"><b>Pausar a campanha</b> se hoje cada venda custar mais de</div>'+fld('w_r1v','Valor (R$)','r1v','text','','decimal')+'</div>'+
+   '<div class="testbox"><button class="sw" role="switch" type="button" data-wsw="r2on" aria-checked="'+!!d.r2on+'" aria-label="Ligar escala"></button><div style="flex:1 1 260px"><b>Aumentar o orçamento em 20%</b> se ontem o retorno do anúncio passou de</div>'+fld('w_r2v','Retorno (ex.: 2)','r2v','text','','decimal')+'</div>'+
+   '<p class="note">Recomendado para quem está começando: deixe só a primeira ligada. As regras agem no máximo uma vez por dia em cada campanha.</p>'},
+  check:()=>{const d=WD(),e={};if(d.r1on){const v=pnum(d.r1v);if(!isFinite(v)||v<=0)e.w_r1v='Digite um valor maior que zero.'}if(d.r2on){const v=pnum(d.r2v);if(!isFinite(v)||v<=0)e.w_r2v='Digite um número maior que zero. Ex.: 2.'}return e},
+  next:()=>{const d=WD();S.rules=S.rules.filter(r=>!r.wiz);
+   S.rules.push({id:'rw1',wiz:true,on:!!d.r1on,metric:'cpa',op:'>',val:pnum(d.r1v)||0,period:'hoje',action:'pause',amt:20});
+   S.rules.push({id:'rw2',wiz:true,on:!!d.r2on,metric:'roas',op:'>',val:pnum(d.r2v)||2,period:'ontem',action:'up',amt:20});
+   if(d.r1on||d.r2on)markDone('rule')}},
+ {id:'end',t:'Pronto',
+  html:()=>{const lbl={ok:'<span class="okmsg">Feito</span>',later:'<span class="sem warn"><i></i>Fazer depois</span>'};const st=S.wiz.st;
+   return'<svg class="donecheck" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="none" stroke="var(--pos)" stroke-width="5"/><path d="M28 50l13 13 27-29" fill="none" stroke="var(--pos)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+   '<h2 id="wizTitle">Tudo pronto!</h2><p class="lead">A campanha <b>'+esc(WD().campName||'')+'</b> já aparece no seu painel. Quando as vendas chegarem, você verá aqui se ela dá lucro e o que fazer.</p>'+
+   '<div class="sumlist">'+WSTEPS.slice(0,-1).map((w,i)=>'<div><span>'+(i+1)+'. '+w.t+'</span><span>'+(lbl[st[w.id]]||'<span class="note">Pendente</span>')+(st[w.id]!=='ok'?' <button class="btn sm ghost" type="button" data-wgo="'+i+'">Fazer agora</button>':'')+'</span></div>').join('')+'</div>'+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" type="button" id="w_another">Cadastrar outra campanha</button></div>'},
+  check:()=>({}),next:()=>{S.wiz.complete=true}}];
+function fld(id,label,key,type,hint,im){const v=WD()[key];return'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" data-w="'+key+'" type="'+(type==='url'?'url':'text')+'"'+(im?' inputmode="'+im+'"':'')+' value="'+esc(v==null?'':v)+'" autocomplete="off" aria-describedby="'+(hint?'h_'+id+' ':'')+'e_'+id+'">'+(hint?'<div class="note" id="h_'+id+'">'+esc(hint)+'</div>':'')+'<div class="err" id="e_'+id+'" aria-live="polite"></div></div>'}
+function wizProgress(){return{done:WSTEPS.slice(0,-1).filter(w=>S.wiz.st[w.id]).length}}
+let tried=false,touched=new Set();
+function setInert(on){$('.app').inert=on;$('#fab').inert=on}
+function openWiz(step){setInert(true);if(step!=null)S.wiz.step=step;if(S.wiz.step>=WSTEPS.length)S.wiz.step=0;tried=false;touched=new Set();$('#wiz').classList.add('on');renderWiz();}
+function closeWiz(){$('#wiz').classList.remove('on');setInert(false);save();renderAll()}
+function renderWiz(){
+  const i=S.wiz.step,w=WSTEPS[i],st=S.wiz.st,done=wizProgress().done;
+  $('#wizRail').innerHTML='<h2>Configuração guiada</h2><div style="opacity:.85;font-size:.9rem;margin-top:4px">Etapa '+(i+1)+' de '+WSTEPS.length+'</div><div class="rbar"><b style="width:'+(done/(WSTEPS.length-1)*100)+'%"></b></div><ol>'+
+    WSTEPS.map((x,j)=>'<li class="'+(j===i?'cur ':'')+(st[x.id]==='ok'?'ok':st[x.id]==='later'?'later':'')+'"><button type="button" data-wgo="'+j+'"'+(j>maxReach()?' disabled style="cursor:not-allowed"':'')+'><span class="n">'+(st[x.id]==='ok'?'✓':j+1)+'</span>'+x.t+'</button></li>').join('')+'</ol>';
+  $('#wizBody').innerHTML=w.html();
+  $('#wizFoot').innerHTML='<button class="btn ghost" type="button" id="w_close">Salvar e sair</button><div class="r">'+(i>0&&w.id!=='end'?'<button class="btn ghost" type="button" id="w_back">Voltar</button>':'')+(w.skip?'<button class="btn ghost" type="button" id="w_later">Fazer depois</button>':'')+'<button class="btn" type="button" id="w_next">'+(w.id==='end'?'Ir para o meu painel':w.id==='rule'?'Concluir':'Próximo')+'</button></div>';
+  wizUpdate();$('#wizBody').scrollTop=0;const f=$('#wizBody input,#wizBody .card');(f||$('#wizBody')).focus();
+}
+function maxReach(){let j=0;while(j<WSTEPS.length-1&&S.wiz.st[WSTEPS[j].id])j++;return Math.max(j,S.wiz.step)}
+function wizUpdate(){
+  const w=WSTEPS[S.wiz.step],e=w.check();
+  if(w.calc&&$('#calcBox'))$('#calcBox').innerHTML=w.calc();
+  $$('#wizBody .err').forEach(el=>{const k=el.id.slice(2);const show=tried||touched.has(k)||(w.live&&WD()[k.replace(/^w_/,'')]);el.textContent=show&&e[k]?e[k]:'';const inp=$('#'+k);if(inp&&inp.tagName==='INPUT'){inp.classList.toggle('bad',!!(show&&e[k]));if(show&&e[k])inp.setAttribute('aria-invalid','true');else inp.removeAttribute('aria-invalid');inp.classList.toggle('good',!!(show&&!e[k]&&inp.value))}});
+  if(w.live){const k=Object.keys(e)[0]||(w.id==='ad'?'w_check':'w_checkout');const el=$('#e_'+k);if(!Object.keys(e).length&&el)el.innerHTML='<span class="okmsg">Perfeito! Está tudo certo.</span>'}
+  return e;
+}
+$('#wizBody').addEventListener('input',e=>{const el=e.target;if(!el.dataset.w)return;WD()[el.dataset.w]=el.type==='checkbox'?el.checked:el.value;save();wizUpdate()});
+$('#wizBody').addEventListener('change',e=>{const el=e.target;if(el.id==='w_pasted'){WD().pasted=el.checked;save();renderWiz();return}if(el.dataset.w){WD()[el.dataset.w]=el.value;save()}});
+$('#wizBody').addEventListener('focusout',e=>{if(e.target.id&&e.target.dataset.w){touched.add(e.target.id);wizUpdate()}});
+$('#wizBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=WD();
+  if(t.dataset.wplat){d.plat=t.dataset.wplat;save();renderWiz();return}
+  if(t.dataset.wreg){d.regime=t.dataset.wreg;save();renderWiz();return}
+  if(t.dataset.wpage){d.pageTool=t.dataset.wpage;save();renderWiz();return}
+  if(t.dataset.wsw){d[t.dataset.wsw]=!d[t.dataset.wsw];save();renderWiz();return}
+  if(t.id==='w_suggest'){d.campName='[CBO] '+((d.prodName||'Produto').trim())+' | Público frio';save();renderWiz();return}
+  if(t.id==='w_test'){const box=$('#hookTest');box.innerHTML='<span class="spin"></span><span>Aguardando o aviso da '+esc(platName())+'…</span>';
+    setTimeout(()=>{S.wiz.st.hook='ok';LOG.unshift({t:new Date(),plat:platName(),msg:'Aviso de teste recebido'});save();renderWiz();toast('Conexão confirmada com a '+platName())},1600);return}
+  if(t.id==='w_another'){S.wiz.campId='u_c'+(S.userCamps.length+1)+uid();['campName','bud','check','checkout'].forEach(k=>delete d[k]);delete S.wiz.st.camp;delete S.wiz.st.ad;S.wiz.step=3;save();renderWiz();return}
+  if(t.dataset.wgo!=null&&!t.closest('#wizRail')){S.wiz.step=+t.dataset.wgo;renderWiz()}});
+$('#wizRail').addEventListener('click',e=>{const b=e.target.closest('[data-wgo]');if(!b||b.disabled)return;S.wiz.step=+b.dataset.wgo;tried=false;renderWiz()});
+$('#wizFoot').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const w=WSTEPS[S.wiz.step];
+  if(t.id==='w_close'){closeWiz();toast('Configuração salva. Continue quando quiser pelo botão Configuração guiada.');return}
+  if(t.id==='w_back'){S.wiz.step--;tried=false;save();renderWiz();return}
+  if(t.id==='w_later'){S.wiz.st[w.id]=S.wiz.st[w.id]==='ok'?'ok':'later';S.wiz.step++;tried=false;save();renderWiz();return}
+  if(t.id==='w_next'){tried=true;const er=wizUpdate();if(Object.keys(er).length){const first=$('#wizBody .err:not(:empty)');if(first){first.scrollIntoView({block:'center'});const inp=$('#'+first.id.slice(2));if(inp&&inp.focus)inp.focus()}return}
+    w.next();if(w.id!=='end'){S.wiz.st[w.id]='ok';S.wiz.step++;tried=false;save();renderWiz()}else{save();closeWiz();toast('Configuração concluída. Bom trabalho!')}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#wiz').classList.contains('on')&&!pop.style.display.includes('block'))closeWiz()});
+$('#wizBtn').addEventListener('click',()=>openWiz());
+document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const ov=$('.overlay.on');if(!ov)return;
+  const f=[...ov.querySelectorAll('button:not([disabled]),input,select,a[href],[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!f.length)return;
+  const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}else if(!ov.contains(document.activeElement)){e.preventDefault();first.focus()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-open-wiz]')&&!e.target.closest('#simpleTop'))openWiz()});
+
+/* ---------- geral ---------- */
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4000)}
+function fillFilters(){
+  if(F.plat!=='all'&&!FEES[F.plat])F.plat='all';if(F.prod!=='all'&&!PRODUCTS.some(p=>p.id===F.prod))F.prod='all';
+  $('#fPeriod').value=F.period;
+  $('#fPlat').innerHTML='<option value="all">Todas as plataformas</option>'+Object.keys(FEES).map(p=>'<option value="'+esc(p)+'"'+(F.plat===p?' selected':'')+'>'+esc(p)+'</option>').join('');
+  $('#fProd').innerHTML='<option value="all">Todos os produtos</option>'+PRODUCTS.map(p=>'<option value="'+esc(p.id)+'"'+(F.prod===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+  $('#fAcct').innerHTML='<option value="all">Todas as contas</option>'+ACCTS.map((a,i)=>'<option value="'+i+'"'+(F.acct===String(i)?' selected':'')+'>'+a+'</option>').join('');
+  $('#fPay').value=F.pay;
+  const today=new Date(),min=new Date();min.setDate(today.getDate()-(DAYS-1));
+  ['fFrom','fTo'].forEach(id=>{$('#'+id).min=dkey(min);$('#'+id).max=dkey(today)});
+  if(!F.from){const a=new Date();a.setDate(a.getDate()-9);F.from=dkey(a)}if(!F.to)F.to=dkey(today);
+  $('#fFrom').value=F.from;$('#fTo').value=F.to;$('#customRange').classList.toggle('on',F.period==='custom');
+}
+[['fPeriod','period'],['fPlat','plat'],['fProd','prod'],['fAcct','acct'],['fPay','pay'],['fFrom','from'],['fTo','to']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{F[k]=e.target.value;store.set('f',F);$('#customRange').classList.toggle('on',F.period==='custom');renderAll()}));
+function renderAll(){renderResumo();renderCamps();renderSales();renderProds();renderInteg();renderRules()}
+const VIEWS=['resumo','campanhas','vendas','produtos','regras','links','integracoes','ajustes','ajuda'];
+const cur=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'resumo';
+function route(){const v=cur();
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav.side a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(drawer.classList.contains('on')&&$('#drawerTitle').textContent.startsWith('Ajuda'))openDrawer('help');
+  if(v==='resumo')requestAnimationFrame(drawMain)}
+window.addEventListener('hashchange',route);
+document.body.classList.toggle('simple',S.mode==='simples');$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+gen();fillFilters();fillDash();setPreset('meta');renderAjustes();renderSw();renderAll();route();if(!S.seen)openWelcome();
+}
+</script>
+</body>
+</html>
