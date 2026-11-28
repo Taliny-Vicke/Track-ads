@@ -2,11 +2,19 @@
 
 Painel para quem anuncia no Meta, Google ou TikTok e vende produtos digitais (Kiwify, Hotmart, Eduzz e outras). Mostra quanto cada campanha gastou, quanto vendeu e se está dando lucro.
 
-> **Atenção:** esta versão usa **dados de exemplo** gerados no navegador. Ela ainda não recebe vendas reais nem se conecta à API de anúncios. As configurações ficam salvas só no navegador (localStorage).
+> **Atenção:** esta versão ainda não recebe vendas reais por webhook nem se conecta à API de anúncios. Os perfis e os dados ficam salvos só no navegador (localStorage): em outro computador ou navegador, a lista de perfis começa vazia.
 
 ## O que tem
 
-- **Primeiro acesso:** tela de boas-vindas para escolher o modo (simples ou avançado), a cor da plataforma, o tema e o tamanho da letra.
+- **Perfis de usuário (sem senha):** ao abrir, a tela "Quem vai usar o Rastro?" lista os perfis e permite criar um novo. Cada perfil guarda as próprias campanhas, vendas, gastos e configurações. Também dá para renomear ou excluir um perfil, com dupla confirmação.
+  - **Perfil novo começa zerado.** Os dados vêm da configuração guiada, das vendas recebidas, da importação de CSV e do botão **Lançar gasto**, que serve para informar quanto se gastou em cada campanha enquanto o painel ainda não puxa o gasto do Facebook.
+  - **Perfil "Aprender com exemplos":** tem dados fictícios e um **tour guiado** de 12 passos que explica cada parte da tela.
+  - **Limpar dados de rastreamento:** em Custos e impostos. Apaga só os dados do perfil aberto, com duas etapas de confirmação.
+- **Primeiro acesso:** tela de boas-vindas para escolher o modo (simples ou avançado), a cor da plataforma, o estilo, o tema e o tamanho da letra.
+- **Aparência:**
+  - 8 cores, cada uma com um fundo claro que combina: Oceano, Céu, Petróleo, Floresta, Violeta, Vinho, Terracota e Grafite;
+  - 3 estilos: **Vibrante** (topo colorido), **Suave** (tudo claro, com toques de cor) e **Branco** (tudo branco, cor só nos botões e gráficos);
+  - tema claro ou escuro, tamanho da letra, alto contraste e som de venda.
 - **Configuração guiada em 8 etapas:** produto, impostos e custos, webhook, campanha, etiquetas UTM, código da página, proteção automática e resumo final. Cada campo é conferido enquanto a pessoa digita.
 - **Modo simples:** quadro "O que fazer agora", com cada campanha em verde, amarelo, vermelho ou cinza e um botão com a ação recomendada.
 - **Modo avançado:**
