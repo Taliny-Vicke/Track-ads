@@ -38,6 +38,7 @@ O projeto é um site estático: não tem etapa de build nem dependências para i
 A partir daí, cada envio para a branch de produção publica o site de novo sozinho. Cada pull request ganha um link de pré-visualização próprio.
 
 O que o `vercel.json` faz:
+- Força o Framework Preset **Other** (`"framework": null`) e pula a instalação de pacotes. Sem isso, o Vercel vê os scripts Python da pasta `guia/` e tenta publicar o projeto como uma aplicação Python, o que dá o erro `PYTHON_ENTRYPOINT_NOT_FOUND`.
 - `/guia` leva ao `guia-rastro.pdf`, que abre no navegador em vez de baixar.
 - Liga cabeçalhos básicos de segurança.
 
