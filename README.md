@@ -21,6 +21,30 @@ Painel para quem anuncia no Meta, Google ou TikTok e vende produtos digitais (Ki
 
 Abra `index.html` no navegador. Não precisa de instalação nem de servidor. O botão "Guia em PDF" procura `guia-rastro.pdf` na mesma pasta.
 
+## Publicar no Vercel
+
+O projeto é um site estático: não tem etapa de build nem dependências para instalar.
+
+1. Entre em [vercel.com](https://vercel.com) e clique em **Add New… › Project**.
+2. Em **Import Git Repository**, escolha `Track-ads`. Se ele não aparecer, clique em **Adjust GitHub App Permissions** e libere o repositório.
+3. Na tela de configuração, deixe assim:
+   - **Framework Preset:** `Other`
+   - **Root Directory:** `./`
+   - **Build Command:** vazio (desligue o botão Override se estiver ligado)
+   - **Output Directory:** vazio (o Vercel publica a pasta raiz)
+   - **Install Command:** vazio
+4. Clique em **Deploy**. Em cerca de um minuto o painel fica em `https://<nome-do-projeto>.vercel.app`.
+
+A partir daí, cada envio para a branch de produção publica o site de novo sozinho. Cada pull request ganha um link de pré-visualização próprio.
+
+O que o `vercel.json` faz:
+- `/guia` leva ao `guia-rastro.pdf`, que abre no navegador em vez de baixar.
+- Liga cabeçalhos básicos de segurança.
+
+O `.vercelignore` deixa os scripts do guia (`guia/`) fora do site.
+
+> As configurações de cada pessoa continuam salvas só no navegador dela. Para dados reais e compartilhados ainda é preciso um servidor (veja "Próximos passos").
+
 ## Gerar o guia em PDF de novo
 
 Os scripts ficam em `guia/`:
